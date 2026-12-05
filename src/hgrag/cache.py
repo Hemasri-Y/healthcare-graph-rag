@@ -8,6 +8,8 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
+import threading
+
 import numpy as np
 
 
@@ -24,9 +26,14 @@ class SemanticCache:
         self.threshold, self.capacity = threshold, capacity
         self.entries: OrderedDict[int, CacheEntry] = OrderedDict()
         self._n = 0
+        self.lock = threading.Lock()
         self.hits = self.misses = 0
 
     def get(self, tenant: str, vec: np.ndarray, hops: int) -> tuple[Any, float] | None:
+        with self.lock:
+            return self._get(tenant, vec, hops)
+
+    def _get(self, tenant, vec, hops):
         best, best_k = -1.0, None
         for k, e in self.entries.items():
             if e.tenant != tenant or e.hops != hops:
@@ -42,10 +49,11 @@ class SemanticCache:
         return None
 
     def put(self, tenant: str, vec: np.ndarray, payload: Any, hops: int):
-        self._n += 1
-        self.entries[self._n] = CacheEntry(tenant, vec, payload, hops)
-        while len(self.entries) > self.capacity:
-            self.entries.popitem(last=False)
+        with self.lock:
+            self._n += 1
+            self.entries[self._n] = CacheEntry(tenant, vec, payload, hops)
+            while len(self.entries) > self.capacity:
+                self.entries.popitem(last=False)
 
     @property
     def hit_ratio(self) -> float:

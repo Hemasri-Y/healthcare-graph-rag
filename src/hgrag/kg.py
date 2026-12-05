@@ -61,9 +61,12 @@ class KnowledgeGraph:
         kg = cls(tenant or settings.default_tenant, resolver, settings)
         for d in docs:
             kg.raw_texts[d.doc_id] = d.text
+            n = 0
             for ch in chunk_document(d, resolver, hp.chunk_size, hp.chunk_overlap):
                 kg.chunks[ch.chunk_id] = ch
                 for t in extract_triples(ch, resolver):
+                    t.edge_id = f"e{n}"  # short ids keep citations cheap; (doc_id, edge_id) is unique
+                    n += 1
                     kg._add_triple(t)
         kg._embed()
         return kg
@@ -79,7 +82,7 @@ class KnowledgeGraph:
             if n not in self.g:
                 self.g.add_node(n, name=self.entity_name(n), chunks=set())
             self.g.nodes[n]["chunks"].add(t.provenance)
-        self.g.add_edge(t.head, t.tail, key=t.edge_id, triple=t)
+        self.g.add_edge(t.head, t.tail, key=t.key, triple=t)
 
     def entity_name(self, eid: str) -> str:
         e = self.resolver.ontology.get(eid)
@@ -130,7 +133,7 @@ class KnowledgeGraph:
         return sorted(scores, key=scores.get, reverse=True)[:n], dict(scores)
 
     def traverse(self, seed: str, max_hops: int) -> dict[str, tuple[Triple, int]]:
-        """BFS over typed edges (both directions) up to max_hops; returns edge_id -> (triple, hop)."""
+        """BFS over typed edges (both directions) up to max_hops; returns triple.key -> (triple, hop)."""
         found: dict[str, tuple[Triple, int]] = {}
         frontier, seen = {seed}, {seed}
         for hop in range(1, max_hops + 1):
@@ -161,10 +164,10 @@ class KnowledgeGraph:
         for s in seeds:
             found = self.traverse(s, max_hops)
             unpruned |= set(found)
-            ranked = sorted(found.values(), key=lambda th: (-(th[0].weight / th[1]), th[0].edge_id))
+            ranked = sorted(found.values(), key=lambda th: (-(th[0].weight / th[1]), th[0].key))
             for t, _ in ranked[:top_k]:
-                kept.setdefault(t.edge_id, t)
-        triples = sorted(kept.values(), key=lambda t: (-t.weight, t.edge_id))
+                kept.setdefault(t.key, t)
+        triples = sorted(kept.values(), key=lambda t: (-t.weight, t.key))
         cids = list(dict.fromkeys(t.provenance for t in triples))
         return Retrieval(seeds, triples, len(unpruned), [self.chunks[c] for c in cids if c in self.chunks],
                          scores, max_hops)

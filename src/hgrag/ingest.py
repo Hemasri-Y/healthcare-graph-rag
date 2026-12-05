@@ -72,6 +72,11 @@ class Triple:
     edge_id: str
     weight: float = 0.5
 
+    @property
+    def key(self) -> str:
+        """Globally unique within a tenant; edge_id alone is only unique within a document."""
+        return f"{self.doc_id}|{self.edge_id}"
+
 
 # --- step 1: loaders -----------------------------------------------------------------
 def _split_md(text: str) -> list[tuple[str, str]]:

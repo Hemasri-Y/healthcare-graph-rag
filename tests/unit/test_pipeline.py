@@ -55,7 +55,8 @@ def test_top_k_pruning_cap(kg):
 def test_tenant_isolation(registry):
     a, b = registry.get("hospital-a"), registry.get("hospital-b")
     assert {t.doc_id for t in b.triples} == {"B-001"}
-    assert not {t.edge_id for t in a.triples} & {t.edge_id for t in b.triples}
+    assert not {(t.doc_id, t.edge_id) for t in a.triples} & {(t.doc_id, t.edge_id) for t in b.triples}
+    assert len({(t.doc_id, t.edge_id) for t in a.triples}) == len(a.triples)
     assert registry.cosmos.read_adjacency("hospital-b", "POLICY:pa-101") == []
     with pytest.raises(KeyError):
         registry.get("hospital-z")
