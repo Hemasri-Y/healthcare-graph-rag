@@ -1,0 +1,16 @@
+[project]
+name = "healthcare-graph-rag"
+version = "0.1.0"
+description = "Healthcare Graph RAG with LangGraph, MCP and SRE/RCA/Red-Team agents"
+requires-python = ">=3.11"
+dependencies = ["langchain-core", "langgraph", "mcp>=2", "fastapi", "uvicorn", "networkx", "numpy",
+                "pydantic", "pypdf", "python-docx", "sentence-transformers", "httpx"]
+
+[project.optional-dependencies]
+azure = ["azure-storage-blob", "azure-cosmos"]
+redis = ["redis"]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+markers = ["slow: needs the cached BGE model"]
