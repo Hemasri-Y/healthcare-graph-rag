@@ -234,7 +234,7 @@ class HealthcareGraphRAG:
             payload, sim = hit
             tok = dict(payload["tokens"], sent=0, saved=payload["tokens"]["baseline"])
             return {"cache_hit": True, "cache_sim": sim, "qvec": qv, "answer": payload["answer"], "stmts": payload["stmts"],
-                    "faithfulness": payload["faithfulness"], "seeds": payload["seeds"], "tokens": tok,
+                    "faithfulness": payload["faithfulness"], "seeds": payload["seeds"], "tokens": tok, "matched": payload.get("matched", []),
                     "status": "degraded" if s.get("degraded_reasons") else "ok"}
         return {"cache_hit": False, "qvec": qv}
 
@@ -300,7 +300,7 @@ class HealthcareGraphRAG:
         matched = [kg.entity_name(e) for e in linked]
         answer = render_answer(s["tenant"], ok, s["route"], matched, s.get("degraded_reasons"))
         if s["route"] == "primary" and not s.get("abstained"):
-            payload = {"answer": answer, "stmts": ok, "faithfulness": faith, "seeds": s["seeds"], "tokens": s["tokens"]}
+            payload = {"answer": answer, "stmts": ok, "faithfulness": faith, "seeds": s["seeds"], "tokens": s["tokens"], "matched": matched}
             self.cache.put(s["tenant"], s["qvec"], payload, s["hops"])
         return {"stmts": ok, "answer": answer, "faithfulness": faith, "recall_proxy": recall, "matched": matched,
                 "status": "degraded" if s.get("degraded_reasons") else "ok"}

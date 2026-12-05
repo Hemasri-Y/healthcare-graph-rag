@@ -157,3 +157,9 @@ def test_throttled_answers_are_flagged_degraded_not_ok(make):
     again = e.query("What diagnosis documentation does the prior authorization policy for apixaban require?")
     assert again["cache_hit"] and again["status"] == "degraded"      # cache hits at a capped radius stay flagged
     assert e.telemetry.recent(1)[0]["degraded_reasons"] == ["hops_capped"]
+
+
+def test_cache_hit_response_carries_same_matched_entities(make):
+    e = make()
+    a, b = e.query(Q), e.query(Q)
+    assert b["cache_hit"] and a["matched"] and b["matched"] == a["matched"]

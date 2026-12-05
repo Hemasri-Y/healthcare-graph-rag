@@ -1,0 +1,32 @@
+{
+ "note": "computed from the raw JTL of one run on the local deployment; run used 100-thread sustained + 40-thread endurance (270 s, shortened from the 3600 s default). Only 8 distinct queries => ~99.9 % cache hits: this measures the cache-hit path.",
+ "duration_s": 269.9,
+ "samples": 17972,
+ "errors": 0,
+ "labels": {
+  "POST /query": {
+   "n": 8988,
+   "errors": 0,
+   "mean_ms": 13.2,
+   "p50_ms": 9,
+   "p95_ms": 30,
+   "p99_ms": 38,
+   "max_ms": 435,
+   "throughput_per_s": 33.3
+  },
+  "GET /metrics (cache hit ratio, RU/SRE state)": {
+   "n": 8984,
+   "errors": 0,
+   "mean_ms": 7.4,
+   "p50_ms": 4,
+   "p95_ms": 22,
+   "p99_ms": 30,
+   "max_ms": 152,
+   "throughput_per_s": 33.3
+  }
+ },
+ "response_codes": {
+  "POST /query|200": 8988,
+  "GET /metrics (cache hit ratio, RU/SRE state)|200": 8984
+ }
+}

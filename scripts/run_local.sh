@@ -5,7 +5,7 @@
 # workers would each keep their own (a shared Redis/Cosmos is the scale-out path, not implemented).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PORT=${PORT:-8000}; HOST=${HOST:-127.0.0.1}; PY=${PY:-.venv/bin/python}; RUN=.run
+PORT=${PORT:-8000}; HOST=${HOST:-127.0.0.1}; PY=${PY:-.venv/bin/python}; RUN=${RUN_DIR:-.run}
 mkdir -p "$RUN"
 health() { curl -fsS --max-time 3 "http://$HOST:$PORT/health" 2>/dev/null; }
 alive() { [ -f "$RUN/pid" ] && kill -0 "$(cat "$RUN/pid")" 2>/dev/null; }

@@ -7,3 +7,4 @@ var/
 *.log
 .run/
 tests/load/results/*.jtl
+.run*/

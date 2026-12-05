@@ -16,8 +16,8 @@
   "2": 1,
   "3": 1
  },
- "p95_ms_cache_miss_local": 169.53739940008745,
- "p95_ms_cache_hit_local": 81.30920199973843,
+ "p95_ms_cache_miss_local": 166.7681196007834,
+ "p95_ms_cache_hit_local": 85.5371556001046,
  "token_reduction_vs_chunk_stuffing_pct_miss_only": 15.126050420168067,
  "token_reduction_pruning_only_pct": 0.0,
  "cache_hit_ratio_needed_for_40pct": 0.2930693069306931,

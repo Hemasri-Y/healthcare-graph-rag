@@ -1,0 +1,8 @@
+time="2026-12-05T10:10:30Z" level=info msg="SRE state after run: circuit=closed route=primary hop_cap=1 (LATENCY_P95)" source=console
+time="2026-12-05T10:10:30Z" level=info msg="incidents raised: 15; cache hit ratio: 0.9988789237668162; token reduction %: 100" source=console
+requests=14252  p95=35006ms  failed=0.00%  503(circuit_open)=0  degraded=92.3%
+  PASS  http_req_failed  rate<0.01
+  FAIL  http_req_duration  p(95)<2500
+  FAIL  http_req_duration{cache:hit}  p(95)<400
+time="2026-12-05T10:10:30Z" level=error msg="thresholds on metrics 'http_req_duration, http_req_duration{cache:hit}' have been crossed"
+exit=99
