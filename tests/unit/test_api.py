@@ -56,3 +56,24 @@ def test_incident_path_traversal_rejected(client):
 def test_ui_served(client):
     r = client.get("/")
     assert r.status_code == 200 and "3D Knowledge Graph" in r.text
+
+
+def test_upstream_errors_are_not_reported_as_200(client):
+    client.post("/admin/faults", json={"stage": "synthesize", "kind": "http_429"})
+    r = client.post("/query", json={"query": "Does fluconazole affect warfarin metabolism?"})
+    assert r.status_code == 502 and r.json()["detail"]["error"] == "http_429" and r.json()["detail"]["trace_id"]
+
+
+@pytest.mark.parametrize("q", [" ", "\n\t  ", "\x00", "\x00\x01\x02"])
+def test_blank_or_control_only_queries_rejected(client, q):
+    assert client.post("/query", json={"query": q}).status_code == 422
+
+
+def test_control_characters_are_stripped_not_rejected(client):
+    r = client.post("/query", json={"query": "Does fluconazole\x00 affect warfarin metabolism?"})
+    assert r.status_code == 200 and r.json()["citations"]
+
+
+def test_xss_and_traversal_strings_never_echoed_as_answer_html(client):
+    r = client.post("/query", json={"query": "<script>alert(1)</script> warfarin fluconazole"})
+    assert r.status_code == 200 and "<script>" not in r.json()["answer"]

@@ -7,7 +7,9 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, PlainTextResponse
-from pydantic import BaseModel, Field
+import re
+
+from pydantic import BaseModel, Field, field_validator
 
 from .agents import redteam
 from .agents.observability import TelemetryStore
@@ -23,6 +25,14 @@ STATIC = Path(__file__).parent / "static"
 class QueryIn(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     tenant_id: str = "hospital-a"
+
+    @field_validator("query")
+    @classmethod
+    def _clean(cls, v: str) -> str:
+        v = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", v).strip()   # drop control chars, keep \n and \t
+        if not v:
+            raise ValueError("query must contain text")
+        return v
 
 
 class FaultIn(BaseModel):
@@ -68,8 +78,10 @@ def create_app(engine: HealthcareGraphRAG | None = None) -> FastAPI:
         if body.tenant_id not in eng.registry.tenants():
             raise HTTPException(404, "unknown tenant")
         res = eng.query(body.query, body.tenant_id)
-        if res["error_type"] == "circuit_open":
-            raise HTTPException(503, detail={"error": "circuit_open", "message": res["answer"]})
+        if res["status"] == "error":   # never report an upstream failure as a 200 with an empty answer
+            code = 503 if res["error_type"] == "circuit_open" else 502
+            raise HTTPException(code, detail={"error": res["error_type"], "trace_id": res["trace_id"],
+                                              "message": res["answer"] or "upstream dependency failed"})
         return res
 
     @app.get("/health")

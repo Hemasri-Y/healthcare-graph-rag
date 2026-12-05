@@ -42,6 +42,7 @@ def get_tokenizer(prefer: str = "auto"):
             from transformers import AutoTokenizer
 
             tok = AutoTokenizer.from_pretrained("BAAI/bge-base-en-v1.5", local_files_only=True)
+            tok.model_max_length = 10**9
             return HFTokenizer(tok)
         except Exception:
             if prefer == "bge":

@@ -38,5 +38,6 @@ class Settings:
     data_dir: str = os.getenv("HGR_DATA_DIR", "data/corpus")
     state_dir: str = os.getenv("HGR_STATE_DIR", "var")
     default_tenant: str = os.getenv("HGR_TENANT", "hospital-a")
+    scope_threshold: float = float(os.getenv("HGR_SCOPE_THRESHOLD", "0.62"))  # abstain below this dense similarity if no entity is linked
     p95_budget_ms: float = 2500.0
     cache_hit_budget_ms: float = 400.0

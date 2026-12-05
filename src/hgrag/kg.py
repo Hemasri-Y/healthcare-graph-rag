@@ -34,6 +34,8 @@ class VectorIndex:
 
 @dataclass
 class Retrieval:
+    in_scope: bool
+    best_dense: float
     seeds: list[str]
     triples: list[Triple]            # pruned (what the LLM sees)
     unpruned_count: int
@@ -53,6 +55,8 @@ class KnowledgeGraph:
         self.community_idx: VectorIndex | None = None
         self.chunk_idx: VectorIndex | None = None
         self.raw_texts: dict[str, str] = {}
+        self.build_emb_name = None
+        self._emb = None   # serving-time embedder (memoised); falls back to the configured one
 
     # ---- build ---------------------------------------------------------------------
     @classmethod
@@ -96,6 +100,7 @@ class KnowledgeGraph:
 
     def _embed(self):
         emb = get_embedder(self.settings.embedder)
+        self.build_emb_name = emb.name
         ents = list(self.g.nodes)
         self.entity_idx = VectorIndex(ents, emb.encode([self.entity_description(e) for e in ents]) if ents else np.zeros((0, 1)))
         # hierarchical community summaries
@@ -116,12 +121,17 @@ class KnowledgeGraph:
         self.chunk_idx = VectorIndex([c.chunk_id for c in cs], emb.encode([c.text for c in cs]) if cs else np.zeros((0, 1)))
 
     # ---- retrieval -------------------------------------------------------------------
-    def entry_points(self, query: str, n: int = 3) -> tuple[list[str], dict[str, float]]:
+    @property
+    def emb(self):
+        return self._emb or get_embedder(self.settings.embedder)
+
+    def entry_points(self, query: str, n: int = 3) -> tuple[list[str], dict[str, float], bool, float]:
         """Hybrid entry-point lookup: RRF over dense rank, lexical-link rank, degree centrality."""
         rrf_k = self.settings.hp.rrf_k
-        emb = get_embedder(self.settings.embedder)
-        qv = emb.encode([query])[0]
-        dense = [e for e, _ in self.entity_idx.search(qv, len(self.entity_idx.ids))]
+        qv = self.emb.encode([query])[0]
+        ranked = self.entity_idx.search(qv, len(self.entity_idx.ids))
+        dense = [e for e, _ in ranked]
+        best_dense = ranked[0][1] if ranked else 0.0
         linked = [e for e in self.resolver.find_in_text(query) if e in self.g]
         central = sorted(self.g.nodes, key=lambda x: -self.g.degree(x))
         scores: dict[str, float] = defaultdict(float)
@@ -129,8 +139,8 @@ class KnowledgeGraph:
             for r, e in enumerate(ranking, 1):
                 scores[e] += w / (rrf_k + r)
         if linked:
-            return linked[:4], dict(scores)
-        return sorted(scores, key=scores.get, reverse=True)[:n], dict(scores)
+            return linked[:4], dict(scores), True, best_dense
+        return sorted(scores, key=scores.get, reverse=True)[:n], dict(scores), False, best_dense
 
     def traverse(self, seed: str, max_hops: int) -> dict[str, tuple[Triple, int]]:
         """BFS over typed edges (both directions) up to max_hops; returns triple.key -> (triple, hop)."""
@@ -154,8 +164,12 @@ class KnowledgeGraph:
         hp = self.settings.hp
         max_hops = max_hops or hp.max_hops
         top_k = top_k or hp.top_k_edges
+        in_scope, best_dense = True, 1.0
         if seeds is None:
-            seeds, scores = self.entry_points(query)
+            seeds, scores, linked, best_dense = self.entry_points(query)
+            if not linked and best_dense < self.settings.scope_threshold:
+                # nothing in the query maps to the graph and nothing is semantically close: abstain
+                return Retrieval(False, best_dense, [], [], 0, [], scores, max_hops)
         else:
             seeds = [s for s in seeds if s in self.g]
             scores = {}
@@ -169,7 +183,7 @@ class KnowledgeGraph:
                 kept.setdefault(t.key, t)
         triples = sorted(kept.values(), key=lambda t: (-t.weight, t.key))
         cids = list(dict.fromkeys(t.provenance for t in triples))
-        return Retrieval(seeds, triples, len(unpruned), [self.chunks[c] for c in cids if c in self.chunks],
+        return Retrieval(in_scope, best_dense, seeds, triples, len(unpruned), [self.chunks[c] for c in cids if c in self.chunks],
                          scores, max_hops)
 
     def triple_by_key(self, doc_id: str, edge_id: str) -> Triple:

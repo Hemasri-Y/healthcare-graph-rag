@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 
 from .config import Settings
@@ -100,6 +101,19 @@ class TenantRegistry:
         else:
             self.blob, self.cosmos = LocalBlobStore(self.root), LocalCosmosStore(self.root)
         self._kgs: dict[str, KnowledgeGraph] = {}
+        self._lock = threading.Lock()
+        self.embedder = None   # optional serving embedder injected into every graph
+
+    def _attach(self, kg: KnowledgeGraph):
+        # only reuse a serving embedder that is the SAME model the index was built with; vectors from
+        # different models (or dimensions) are not comparable and would silently break retrieval
+        if self.embedder is not None and self.embedder.name == kg.build_emb_name:
+            kg._emb = self.embedder
+
+    def attach_embedder(self, emb):
+        self.embedder = emb
+        for kg in self._kgs.values():
+            self._attach(kg)
 
     def tenants(self) -> list[str]:
         return sorted(self.dirs)
@@ -107,9 +121,12 @@ class TenantRegistry:
     def get(self, tenant: str) -> KnowledgeGraph:
         if tenant not in self.dirs:
             raise KeyError(f"unknown tenant {tenant!r}")
-        if tenant not in self._kgs:
-            kg = KnowledgeGraph.from_dir(self.dirs[tenant], self.ontology, self.settings, tenant)
-            self.blob.put(tenant, "graph_snapshot.json", json.dumps(kg.snapshot()))
-            self.cosmos.upsert_adjacency(tenant, kg.adjacency())
-            self._kgs[tenant] = kg
-        return self._kgs[tenant]
+        with self._lock:   # build each tenant graph exactly once, even under concurrent first requests
+            if tenant not in self._kgs:
+                kg = KnowledgeGraph.from_dir(self.dirs[tenant], self.ontology, self.settings, tenant)
+                self.blob.put(tenant, "graph_snapshot.json", json.dumps(kg.snapshot()))
+                self.cosmos.upsert_adjacency(tenant, kg.adjacency())
+                self._kgs[tenant] = kg
+            kg = self._kgs[tenant]
+            self._attach(kg)
+            return kg

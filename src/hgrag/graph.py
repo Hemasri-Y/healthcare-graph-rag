@@ -129,10 +129,12 @@ class ExtractiveSynthesizer:
         return out
 
 
-def render_answer(tenant: str, stmts: list[dict], route: str) -> str:
+def render_answer(tenant: str, stmts: list[dict], route: str, matched: list[str] | None = None) -> str:
     if not stmts:
         return "Insufficient verified evidence in the knowledge graph to answer this question. No claim is made."
     lines = [f"**Evidence-grounded answer ({tenant})**" + (" [degraded: fallback route]" if route == "fallback" else ""), ""]
+    if matched:
+        lines += [f"_Entities matched in your question: {', '.join(matched)}. Facts about any other term are not covered._", ""]
     lines += [f"{i}. {s['text']}" for i, s in enumerate(stmts, 1)]
     lines += ["", "_Compliance and policy synthesis from cited graph evidence only; not a diagnosis or prescription._"]
     return "\n".join(lines)
@@ -165,6 +167,9 @@ class S(TypedDict, total=False):
     qvec: Any
     t0: float
     recall_proxy: float
+    rec: dict
+    abstained: bool
+    matched: list
 
 
 class HealthcareGraphRAG:
@@ -184,6 +189,7 @@ class HealthcareGraphRAG:
         if use_mcp:  # retrieval goes through the mcp-azure-cosmos-graph server via an MCP client
             from .mcp_servers.servers import build_graph_server
             self.graph_server = build_graph_server(registry)
+        registry.attach_embedder(self.emb)   # graphs reuse the memoised embedder: one BGE pass per novel query
         bind_registry(registry)
         self.app = self._build()
 
@@ -232,6 +238,10 @@ class HealthcareGraphRAG:
         self.faults.apply("retrieve", s["hops"], s["route"])
         kg = self.registry.get(s["tenant"])
         r = kg.retrieve(s["redacted"], max_hops=s["hops"]) if not self.graph_server else self._mcp_retrieve(kg, s)
+        if not r.in_scope:
+            return {"abstained": True, "retrieval": r, "context": "", "seeds": [],
+                    "tokens": {"baseline": 0, "unpruned_triples": 0, "sent": 0, "saved": 0, "pruning_saved": 0,
+                               "edges_unpruned": 0, "edges_kept": 0}}
         full = kg.retrieve(s["redacted"], max_hops=s["hops"], top_k=10**6, seeds=r.seeds)
         base_chunks = count_tokens("\n".join(c.text for c in full.chunks))
         unpruned = count_tokens(kg.context_text(full.triples))
@@ -247,7 +257,9 @@ class HealthcareGraphRAG:
         from mcp.client import Client
         from .kg import Retrieval
 
-        seeds, scores = kg.entry_points(s["redacted"])
+        seeds, scores, linked, best_dense = kg.entry_points(s["redacted"])
+        if not linked and best_dense < self.settings.scope_threshold:
+            return Retrieval(False, best_dense, [], [], 0, [], scores, s["hops"])   # same abstention gate as in-process
 
         async def call():
             async with Client(self.graph_server) as c:
@@ -263,11 +275,13 @@ class HealthcareGraphRAG:
         out = anyio.run(call)
         triples = [kg.triple_by_key(t["doc_id"], t["edge_id"]) for t in out["triples"]]
         cids = list(dict.fromkeys(t.provenance for t in triples))
-        return Retrieval(out["seeds"], triples, out["unpruned_edges"], [kg.chunks[c] for c in cids], scores, s["hops"])
+        return Retrieval(True, 1.0, out["seeds"], triples, out["unpruned_edges"], [kg.chunks[c] for c in cids], scores, s["hops"])
 
     def n_synth(self, s: S) -> dict:
         self.faults.apply("synthesize", s["hops"], s["route"])
         kg = self.registry.get(s["tenant"])
+        if s.get("abstained"):
+            return {"stmts": []}
         return {"stmts": self.synth.statements(kg, s["retrieval"], s["route"])}
 
     def n_verify(self, s: S) -> dict:
@@ -279,11 +293,12 @@ class HealthcareGraphRAG:
         linked = [e for e in kg.resolver.find_in_text(s["redacted"]) if e in kg.g]
         covered = {x for m in ok for x in (m["head"], m["tail"])}
         recall = (sum(e in covered for e in linked) / len(linked)) if linked else 1.0
-        answer = render_answer(s["tenant"], ok, s["route"])
-        if s["route"] == "primary":
+        matched = [kg.entity_name(e) for e in linked]
+        answer = render_answer(s["tenant"], ok, s["route"], matched)
+        if s["route"] == "primary" and not s.get("abstained"):
             payload = {"answer": answer, "stmts": ok, "faithfulness": faith, "seeds": s["seeds"], "tokens": s["tokens"]}
             self.cache.put(s["tenant"], s["qvec"], payload, s["hops"])
-        return {"stmts": ok, "answer": answer, "faithfulness": faith, "recall_proxy": recall,
+        return {"stmts": ok, "answer": answer, "faithfulness": faith, "recall_proxy": recall, "matched": matched,
                 "status": "degraded" if s["route"] == "fallback" else "ok"}
 
     def n_finalize(self, s: S) -> dict:
@@ -293,14 +308,13 @@ class HealthcareGraphRAG:
                "status": status, "error_type": s.get("error_type"), "total_ms": total, "stages": s.get("stages", {}),
                "tokens": s.get("tokens", {}), "cache_hit": s.get("cache_hit", False), "hops": s.get("hops"),
                "route": s.get("route"), "faithfulness": s.get("faithfulness"), "recall_proxy": s.get("recall_proxy"),
-               "guard": s.get("guard") or None, "circuit": self.sre.status()["circuit"]}
+               "guard": s.get("guard") or None, "circuit": self.sre.status()["circuit"], "abstained": bool(s.get("abstained"))}
         self.telemetry.emit(rec)  # asynchronous sink; does not block the response
-        return {"status": status, "stages": s.get("stages", {}), "t0": s["t0"], **({"answer": s["answer"]} if "answer" in s else {}),
+        return {"rec": rec, "status": status, "stages": s.get("stages", {}), "t0": s["t0"], **({"answer": s["answer"]} if "answer" in s else {}),
                 "tokens": s.get("tokens", {}), "hops": s.get("hops"), "route": s.get("route")}
 
     def n_sre(self, s: S) -> dict:
-        rec = self.telemetry.recent(1)[-1] if self.telemetry.recent(1) else {}
-        alerts = self.sre.observe(rec) if rec.get("trace_id") == s["trace_id"] else []
+        alerts = self.sre.observe(s["rec"])   # this request's own record, never 'whatever was emitted last'
         return {"alerts": [a for a in alerts if a.severity != "info"]}
 
     def n_rca(self, s: S) -> dict:
@@ -347,4 +361,4 @@ class HealthcareGraphRAG:
                 "answer": out.get("answer", ""), "citations": [{"doc_id": m["doc_id"], "edge_id": m["edge_id"]} for m in out.get("stmts", [])],
                 "faithfulness": out.get("faithfulness"), "cache_hit": bool(out.get("cache_hit")), "latency_ms": total,
                 "hops": out.get("hops"), "route": out.get("route"), "tokens": out.get("tokens", {}), "seeds": out.get("seeds", []),
-                "error_type": out.get("error_type"), "alerts": [a.kind for a in out.get("alerts", [])]}
+                "abstained": bool(out.get("abstained")), "matched": out.get("matched", []), "error_type": out.get("error_type"), "alerts": [a.kind for a in out.get("alerts", [])]}

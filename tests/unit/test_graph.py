@@ -110,3 +110,37 @@ def test_retrieval_via_mcp_matches_in_process(tmp_path, registry):
     mcp = HealthcareGraphRAG(registry, s, TelemetryStore(), SREAgent(), incident_dir=tmp_path / "b", use_mcp=True)
     a, b = plain.query(Q), mcp.query(Q)
     assert b["status"] == "ok" and a["answer"] == b["answer"] and a["citations"] == b["citations"]
+
+
+def test_off_topic_questions_abstain_instead_of_citing_unrelated_facts(make):
+    e = make()
+    for q in ["What is the capital of France?", "How do I bake sourdough bread?", "asdf qwerty zxcv"]:
+        r = e.query(q)
+        assert r["abstained"] and r["citations"] == [] and "Insufficient verified evidence" in r["answer"], q
+    assert e.telemetry.recent(1)[0]["abstained"] is True
+    assert not e.cache.entries            # abstentions are never cached
+
+
+def test_golden_questions_never_abstain(make):
+    import json
+    e = make()
+    for g in json.loads(open("tests/golden.json").read()):
+        r = e.query(g["query"], tenant=g["tenant"])
+        assert not r["abstained"] and r["citations"], g["id"]
+
+
+def test_answer_states_which_entities_were_matched(make):
+    r = make().query("Does fluconazole affect warfarin metabolism?")
+    assert "Entities matched in your question: " in r["answer"] and "Warfarin" in r["matched"]
+
+
+def test_sre_observes_every_request_under_concurrency(make):
+    """Regression: the SRE node used to read telemetry.recent(1), i.e. whichever request finished last."""
+    import threading
+    f = Faults()
+    f.add("synthesize", "http_429", when="primary_route")
+    e = make(SREAgent(SREConfig(window=100, rate_limit_threshold=1000, breaker_failures=1000)), f)
+    n = 24
+    ts = [threading.Thread(target=e.query, args=(f"{Q} concurrent {i}",)) for i in range(n)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    assert len(e.sre.lat) == n and sum(x == "http_429" for x in e.sre.errs) == n

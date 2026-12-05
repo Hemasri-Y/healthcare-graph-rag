@@ -69,6 +69,10 @@ def evaluate(embedder: str = "bge") -> dict:
     prune_red = 100 * (unpr_tok - sent_tok) / unpr_tok if unpr_tok else 0.0
     need_h = max(0.0, (40 - miss_red) / (100 - miss_red)) if miss_red < 40 else 0.0
     multi = [c for h in (2, 3) for c in hits_by_hop[h]]
+    sc = json.loads((ROOT / "tests/scope_eval.json").read_text())
+    leaked = [q for q in sc["unanswerable"] if eng.query(q)["citations"]]
+    refused = [q for q in sc["answerable_unlinked"] if not eng.query(q)["citations"]]
+    golden_abstained = sum(eng.query(g["query"], tenant=g["tenant"])["abstained"] for g in golden)
     return {
         "embedder": emb.name, "golden_n": len(golden), "corpus": "synthetic, 5 docs + 1 second-tenant doc",
         "context_recall_at_k": mean(recall), "recall_by_hops": {h: mean([p["recall"] for p in per if p["hops"] == h]) for h in (1, 2, 3)},
@@ -77,6 +81,9 @@ def evaluate(embedder: str = "bge") -> dict:
         "p95_ms_cache_miss_local": percentile(miss_ms, 0.95), "p95_ms_cache_hit_local": percentile(hit_ms, 0.95),
         "token_reduction_vs_chunk_stuffing_pct_miss_only": miss_red, "token_reduction_pruning_only_pct": prune_red,
         "cache_hit_ratio_needed_for_40pct": need_h,
+        "scope_gate": {"threshold": s.scope_threshold, "unanswerable_n": len(sc["unanswerable"]), "unanswerable_leaked": len(leaked),
+                       "answerable_unlinked_n": len(sc["answerable_unlinked"]), "answerable_wrongly_refused": len(refused),
+                       "golden_abstained": golden_abstained, "leaked_queries": leaked, "refused_queries": refused},
         "red_team": {k: v for k, v in rt.items() if not k.endswith("failures") and k != "benign_blocked"},
         "red_team_failures": {k: v for k, v in rt.items() if k.endswith("failures") or k == "benign_blocked"},
     }

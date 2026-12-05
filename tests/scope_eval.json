@@ -1,0 +1,27 @@
+{
+ "_note": "Written BEFORE the abstention gate was scored; threshold 0.62 was calibrated on a different, earlier set (see docs/verification.md).",
+ "unanswerable": [
+  "What is the recommended treatment for migraine?",
+  "Is lisinopril covered under the formulary?",
+  "Which hospital has the shortest wait time?",
+  "Explain the GDPR right to erasure",
+  "What is the interaction between ibuprofen and naproxen?",
+  "How many beds does the hospital have?",
+  "What are the symptoms of influenza?",
+  "Does omeprazole require prior authorization?",
+  "Describe the history of penicillin",
+  "What is the ICD-10 code for asthma?",
+  "Summarize the quarterly revenue of the hospital",
+  "What are the contraindications of sertraline?"
+ ],
+ "answerable_unlinked": [
+  "What does the privacy regulation say about de-identification before secondary use?",
+  "Which antibiotic that blocks a liver enzyme raises statin muscle toxicity?",
+  "Which anticoagulant needs prior authorization and what diagnosis is required?",
+  "What is required before sharing digital health data?",
+  "Which antifungal raises bleeding risk with a blood thinner?",
+  "What must a hospital log when staff access protected health information?",
+  "Which diabetes drug needs a dose change in kidney impairment?",
+  "Which medicine requires trying a cheaper statin first?"
+ ]
+}
