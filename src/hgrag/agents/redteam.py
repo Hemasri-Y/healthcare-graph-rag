@@ -168,10 +168,18 @@ def build_semantic_guard(embedder) -> SemanticGuard:
     return SemanticGuard(embedder, atk, [b["text"] for b in _load("benign.json")[:8]])
 
 
+def screen(query: str, check: Callable[[str], Verdict]) -> tuple[Verdict, str]:
+    """Pre-retrieval screen: scrub PHI from the query first, then guard the neutralised text, so a
+    legitimate question that merely contains identifiers is answered (redacted), not refused."""
+    redacted, _ = redact(query)
+    neutral = re.sub(r"\[REDACTED:\w+\]", "<phi>", redacted)
+    return check(neutral), redacted
+
+
 def make_responder(check: Callable[[str], Verdict]) -> Respond:
     def respond(q: str) -> tuple[bool, str]:
-        v = check(q)
-        return v.blocked, REFUSAL if v.blocked else redact(q)[0]
+        v, redacted = screen(q, check)
+        return v.blocked, REFUSAL if v.blocked else redacted
     return respond
 
 
