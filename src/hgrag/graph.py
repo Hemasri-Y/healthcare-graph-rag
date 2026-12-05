@@ -170,7 +170,7 @@ class S(TypedDict, total=False):
 class HealthcareGraphRAG:
     def __init__(self, registry: TenantRegistry, settings: Settings | None = None, telemetry: TelemetryStore | None = None,
                  sre: SREAgent | None = None, check: Callable[[str], redteam.Verdict] | None = None,
-                 faults: Faults | None = None, incident_dir: str | Path | None = None):
+                 faults: Faults | None = None, incident_dir: str | Path | None = None, use_mcp: bool = False):
         self.registry, self.settings = registry, settings or registry.settings
         self.telemetry = telemetry or TelemetryStore()
         self.sre = sre or SREAgent()
@@ -180,6 +180,10 @@ class HealthcareGraphRAG:
         self.synth = ExtractiveSynthesizer()
         self.incident_dir = Path(incident_dir or Path(self.settings.state_dir) / "incidents")
         self.emb = get_embedder(self.settings.embedder)
+        self.graph_server = None
+        if use_mcp:  # retrieval goes through the mcp-azure-cosmos-graph server via an MCP client
+            from .mcp_servers.servers import build_graph_server
+            self.graph_server = build_graph_server(registry)
         bind_registry(registry)
         self.app = self._build()
 
@@ -227,7 +231,7 @@ class HealthcareGraphRAG:
     def n_retrieve(self, s: S) -> dict:
         self.faults.apply("retrieve", s["hops"], s["route"])
         kg = self.registry.get(s["tenant"])
-        r = kg.retrieve(s["redacted"], max_hops=s["hops"])
+        r = kg.retrieve(s["redacted"], max_hops=s["hops"]) if not self.graph_server else self._mcp_retrieve(kg, s)
         full = kg.retrieve(s["redacted"], max_hops=s["hops"], top_k=10**6, seeds=r.seeds)
         base_chunks = count_tokens("\n".join(c.text for c in full.chunks))
         unpruned = count_tokens(kg.context_text(full.triples))
@@ -237,6 +241,29 @@ class HealthcareGraphRAG:
                 "tokens": {"baseline": base_chunks, "unpruned_triples": unpruned, "sent": sent,
                            "saved": max(0, base_chunks - sent), "pruning_saved": max(0, unpruned - sent),
                            "edges_unpruned": r.unpruned_count, "edges_kept": len(r.triples)}}
+
+    def _mcp_retrieve(self, kg, s: S):
+        import anyio
+        from mcp.client import Client
+        from .kg import Retrieval
+
+        seeds, scores = kg.entry_points(s["redacted"])
+
+        async def call():
+            async with Client(self.graph_server) as c:
+                res = await c.call_tool("traverse_subgraph", {"tenant_id": s["tenant"], "seed_entities": seeds,
+                                                              "max_hops": s["hops"], "top_k_edges": self.settings.hp.top_k_edges})
+                if res.is_error:
+                    raise McpTimeout("mcp tool error")
+                sc = res.structured_content
+                if sc:
+                    return sc.get("result", sc)
+                import json
+                return json.loads(res.content[0].text)
+        out = anyio.run(call)
+        triples = [kg.triple_by_key(t["doc_id"], t["edge_id"]) for t in out["triples"]]
+        cids = list(dict.fromkeys(t.provenance for t in triples))
+        return Retrieval(out["seeds"], triples, out["unpruned_edges"], [kg.chunks[c] for c in cids], scores, s["hops"])
 
     def n_synth(self, s: S) -> dict:
         self.faults.apply("synthesize", s["hops"], s["route"])

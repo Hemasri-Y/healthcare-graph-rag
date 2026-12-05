@@ -172,6 +172,11 @@ class KnowledgeGraph:
         return Retrieval(seeds, triples, len(unpruned), [self.chunks[c] for c in cids if c in self.chunks],
                          scores, max_hops)
 
+    def triple_by_key(self, doc_id: str, edge_id: str) -> Triple:
+        if not hasattr(self, "_by_key"):
+            self._by_key = {t.key: t for t in self.triples}
+        return self._by_key[f"{doc_id}|{edge_id}"]
+
     def render_triple(self, t: Triple) -> str:
         return (f"{self.entity_name(t.head)} -[{t.relation}]-> {self.entity_name(t.tail)} "
                 f"[Source: {t.doc_id} | {t.edge_id}]")

@@ -102,3 +102,11 @@ def test_ru_pressure_capped_hops_resolves(make):
     out = [e.query(f"{Q} {i}") for i in range(6)]
     assert [o["error_type"] for o in out[:3]] == ["cosmos_throttle"] * 3
     assert out[-1]["status"] == "ok" and out[-1]["hops"] == 1
+
+
+def test_retrieval_via_mcp_matches_in_process(tmp_path, registry):
+    s = Settings(embedder="hash", state_dir=str(tmp_path))
+    plain = HealthcareGraphRAG(registry, s, TelemetryStore(), SREAgent(), incident_dir=tmp_path / "a")
+    mcp = HealthcareGraphRAG(registry, s, TelemetryStore(), SREAgent(), incident_dir=tmp_path / "b", use_mcp=True)
+    a, b = plain.query(Q), mcp.query(Q)
+    assert b["status"] == "ok" and a["answer"] == b["answer"] and a["citations"] == b["citations"]
