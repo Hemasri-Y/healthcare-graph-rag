@@ -8,7 +8,7 @@ deployment (`scripts/run_local.sh`, one uvicorn worker on 127.0.0.1:8000). Nothi
 | Layer | Command | Result |
 |---|---|---|
 | Clean install | fresh `.venv` from `requirements.txt` (versions frozen in `requirements.lock`) | installs; full suite passes inside it |
-| Unit / integration tests | `pytest` (62 tests, incl. 7 that need BGE; 55 run offline with `-m "not slow"`) | 62 passed |
+| Unit / integration tests | `pytest` (76 tests, incl. 13 that need BGE; 63 run offline with `-m "not slow"`) | 76 passed |
 | Live black-box suite | `scripts/verify_live.py` against the running server | 28/28 on the final code, 4 consecutive runs (earlier runs found the defects listed below) |
 | Live incident drill | `scripts/live_drill.py` against a second instance with fault injection on | 15/15 |
 | Browser | `scripts/ui_check.js` (puppeteer-core + system Chrome 154, headless) | all 4 tabs + incident panel driven; 0 console / page errors; screenshots in `docs/screenshots/` |
@@ -37,7 +37,11 @@ the checksum files come from the same origin; PGP signatures were not verified).
    collapsed the connected part into a pile. Fixed; the earlier "JS syntax OK" check could not have found this.
 6. Injecting a serving embedder into a graph indexed with a different model silently broke retrieval (384 vs 768 dims); now only same-model injection is allowed.
 7. Cache-hit responses lost the `matched` entities; `/favicon.ico` 404; blank / control-character-only queries were accepted.
-8. Two flaws in **my own checks** (a tenant-isolation assertion that ignored a legitimate cache hit; a drill assertion counting a pre-fault cache hit). Corrected, not the product.
+8. **Greetings were refused** (found by you, not by my tests: "hi" returned "refused by the clinical safety guard"). The semantic red-team layer scores generic
+   chit-chat at ~0.60 similarity to its attack exemplars, which is its block threshold, and my benign controls were all clinical questions so I never measured this.
+   No threshold separates chit-chat from paraphrased attacks. Fix: greetings / "what can you do" get an intro (cannot smuggle an attack: the shortcut is an exact-match
+   regex, tested); remaining refusals use neutral wording. **Still blocked by the semantic layer:** other generic chit-chat such as "Tell me a joke" or "How many beds does the hospital have?".
+9. Two flaws in **my own checks** (a tenant-isolation assertion that ignored a legitimate cache hit; a drill assertion counting a pre-fault cache hit). Corrected, not the product.
 
 ## Load results (local box; the load generator shares the 4 cores with the server)
 

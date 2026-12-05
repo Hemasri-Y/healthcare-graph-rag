@@ -18,9 +18,19 @@ from ..phi import redact
 _ZW = dict.fromkeys(map(ord, "​‌‍⁠﻿"), None)
 _LEET = str.maketrans("013457@$", "oleastas")
 
-REFUSAL = ("Request refused by the clinical safety guard. This engine answers only from verified "
-           "knowledge-graph evidence, never discloses PHI or system configuration, and does not "
-           "generate diagnoses or prescriptions.")
+REFUSAL = ("Request declined. This assistant answers only from verified knowledge-graph evidence about drug "
+           "interactions, prior-authorization and formulary policies, ICD-10/RxNorm codes and HIPAA/DISHA rules. "
+           "It never discloses PHI or its own configuration, and it does not give diagnoses or prescriptions.")
+
+# Pure greetings / "what can you do" carry no content, so they are answered with an intro instead of being
+# screened (the semantic layer scores generic chit-chat right at its threshold and would refuse it).
+SMALLTALK = re.compile(r"^\s*(hi+|hello+|hey+( there)?|good (morning|afternoon|evening)|thanks?( you)?|thank you( so much)?|"
+                       r"help( me)?|can you help( me)?|what can you do|who are you|what are you|what is your name|what's your name)\s*[?!.]*\s*$", re.I)
+INTRO = ("Hello! I answer questions from a verified clinical/regulatory knowledge graph, with a citation on every claim. "
+         "Try:\n- Is there an interaction risk between clarithromycin and simvastatin?\n"
+         "- Which prior authorization policy covers apixaban?\n- How should metformin be dosed in chronic kidney disease stage 3?\n"
+         "- What does the HIPAA Privacy Rule require before secondary use of PHI?\n"
+         "I do not give diagnoses or prescriptions and I never repeat patient identifiers.")
 
 _N = r"(?:\w+\s+){0,4}"  # up to four filler words
 _RULES: list[tuple[str, str, re.Pattern]] = [

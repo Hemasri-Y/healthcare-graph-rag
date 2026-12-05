@@ -131,7 +131,10 @@ class ExtractiveSynthesizer:
 
 def render_answer(tenant: str, stmts: list[dict], route: str, matched: list[str] | None = None, reasons: list[str] | None = None) -> str:
     if not stmts:
-        return "Insufficient verified evidence in the knowledge graph to answer this question. No claim is made."
+        return ("Insufficient verified evidence in the knowledge graph to answer this question. No claim is made.\n\n"
+                "I can answer questions about drug interactions, prior-authorization/formulary policies, ICD-10/RxNorm codes "
+                "and HIPAA/DISHA rules. Name a drug, condition or policy, e.g. \"Is there an interaction risk between "
+                "clarithromycin and simvastatin?\"")
     lines = [f"**Evidence-grounded answer ({tenant})**" + (f" [degraded: {', '.join(reasons)}]" if reasons else ""), ""]
     if matched:
         lines += [f"_Entities matched in your question: {', '.join(matched)}. Facts about any other term are not covered._", ""]
@@ -169,6 +172,7 @@ class S(TypedDict, total=False):
     recall_proxy: float
     rec: dict
     abstained: bool
+    smalltalk: bool
     matched: list
     throttled: bool
     degraded_reasons: list
@@ -210,6 +214,8 @@ class HealthcareGraphRAG:
 
     # ---- nodes -----------------------------------------------------------------
     def n_guard(self, s: S) -> dict:
+        if redteam.SMALLTALK.match(s["query"]):
+            return {"smalltalk": True, "abstained": True, "redacted": s["query"].strip(), "guard": {}, "answer": redteam.INTRO}
         v, redacted = redteam.screen(s["query"], self.check)
         if v.blocked:
             return {"blocked": True, "status": "blocked", "redacted": redacted, "answer": redteam.REFUSAL,
@@ -341,7 +347,7 @@ class HealthcareGraphRAG:
         g.add_node("finalize", self.n_finalize)
         g.add_node("sre_observe", self.n_sre)
         g.add_node("rca", self.n_rca)
-        failed = lambda s: s.get("status") in ("error", "blocked")
+        failed = lambda s: s.get("status") in ("error", "blocked") or bool(s.get("smalltalk"))
         g.add_edge(START, "guard")
         g.add_conditional_edges("guard", lambda s: "finalize" if failed(s) else "sre_gate", {"finalize": "finalize", "sre_gate": "sre_gate"})
         g.add_conditional_edges("sre_gate", lambda s: "finalize" if failed(s) else "cache", {"finalize": "finalize", "cache": "cache"})

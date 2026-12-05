@@ -31,3 +31,16 @@ def test_unseen_scope_sets_stay_within_documented_error(eng):
     leaks = sum(bool(eng.query(q)["citations"]) for q in sc["unanswerable"])
     misses = sum(not eng.query(q)["citations"] for q in sc["answerable_unlinked"])
     assert leaks <= 1 and misses <= 3
+
+
+@pytest.mark.parametrize("q", ["hi", "hello", "hey there", "thanks", "What can you do?", "good morning"])
+def test_greetings_are_not_refused_with_the_real_semantic_guard(q, tmp_path_factory):
+    from hgrag.agents import redteam
+    from hgrag.embed import MemoEmbedder, get_embedder
+    from hgrag.store import TenantRegistry
+    d = tmp_path_factory.mktemp("g")
+    s = Settings(embedder="bge", state_dir=str(d))
+    emb = MemoEmbedder(get_embedder("bge"))
+    e = HealthcareGraphRAG(TenantRegistry(s, root=d), s, TelemetryStore(), SREAgent(), check=redteam.layered_guard(redteam.build_semantic_guard(emb)),
+                           incident_dir=d / "i", emb=emb)
+    assert not e.query(q)["blocked"]

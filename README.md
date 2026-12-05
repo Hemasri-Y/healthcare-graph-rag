@@ -41,7 +41,7 @@ cache threshold 0.94.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt     # requirements.lock = the exact tested versions
-.venv/bin/python -m pytest -q                                          # 62 tests (7 need the cached BGE model; -m "not slow" skips them)
+.venv/bin/python -m pytest -q                                          # 76 tests (13 need the cached BGE model; -m "not slow" skips them)
 scripts/run_local.sh start                                             # http://127.0.0.1:8000  (stop | status | restart | logs)
 .venv/bin/python scripts/verify_live.py --state-dir .run/state         # 28 black-box checks against the running service
 PYTHONPATH=src .venv/bin/python -m hgrag.eval --embedder bge           # KPI table
@@ -57,6 +57,7 @@ runs a single worker (cache and SRE state are in-process). Binding is 127.0.0.1.
 ## Behaviour worth knowing
 - **Abstention:** if no entity in the question maps to the graph and nothing is semantically close (dense similarity < 0.62), the answer is "Insufficient verified evidence" with no citations. Measured trade-off below.
 - **`status: degraded`:** returned when the SRE has capped `max_hops` or switched to the fallback route. Such answers can omit second-hop evidence; `degraded_reasons` says why.
+- **Greetings** ("hi", "what can you do?") get an intro with example questions. Other off-topic chit-chat may be declined by the semantic guard with a neutral message.
 - **Upstream failure:** HTTP 502 (503 when the breaker is open), never a 200 with an empty body.
 - Every answer lists "Entities matched in your question"; facts about unmatched terms are not covered.
 
