@@ -350,6 +350,12 @@ class HealthcareGraphRAG:
         g.add_edge("rca", END)
         return g.compile()
 
+    def reset_runtime_state(self):
+        """Forget cache, SRE state and in-memory telemetry (used after the startup warm-up query)."""
+        self.cache.clear()
+        self.sre.reset()
+        self.telemetry.reset()
+
     # ---- public API ---------------------------------------------------------------
     def query(self, text: str, tenant: str | None = None) -> dict:
         tenant = tenant or self.settings.default_tenant

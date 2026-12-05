@@ -77,3 +77,7 @@ def test_control_characters_are_stripped_not_rejected(client):
 def test_xss_and_traversal_strings_never_echoed_as_answer_html(client):
     r = client.post("/query", json={"query": "<script>alert(1)</script> warfarin fluconazole"})
     assert r.status_code == 200 and "<script>" not in r.json()["answer"]
+
+
+def test_favicon_does_not_404(client):
+    assert client.get("/favicon.ico").status_code == 204

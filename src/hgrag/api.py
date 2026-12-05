@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 import re
 
 from pydantic import BaseModel, Field, field_validator
@@ -60,8 +60,7 @@ def create_engine(settings: Settings | None = None, semantic_guard: bool = True)
         reg.get(t)
     emb.encode(["warm-up"])
     eng.query("warm-up interaction between warfarin and fluconazole")   # compiles every code path once
-    eng.telemetry.buf.clear(); eng.cache.entries.clear(); eng.cache.hits = eng.cache.misses = 0
-    eng.sre.__init__(eng.sre.cfg)
+    eng.reset_runtime_state()
     return eng
 
 
@@ -72,6 +71,10 @@ def create_app(engine: HealthcareGraphRAG | None = None) -> FastAPI:
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(STATIC / "index.html")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        return Response(status_code=204)
 
     @app.post("/query")
     def query(body: QueryIn):

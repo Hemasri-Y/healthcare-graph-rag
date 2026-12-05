@@ -16,8 +16,8 @@ canvas,svg{background:#0b121b;border:1px solid #243247;border-radius:6px;width:1
 <span id="hs"></span></header><main>
 <section id="q" class="on"><select id="tenant"></select> <input id="qi" placeholder="Ask a clinical or reimbursement question">
 <button class="go" id="ask">Ask</button><p id="meta"></p><pre id="ans"></pre></section>
-<section id="g"><p>Drag to rotate. Nodes coloured by entity type.</p><canvas id="cv" width="1000" height="560"></canvas><div id="gs"></div></section>
-<section id="d"><svg id="dag" viewBox="0 0 1000 420"></svg></section>
+<section id="g"><p>Drag to rotate. <span style="color:#58a6ff">&#9679; Drug</span> <span style="color:#d29922">&#9679; Enzyme</span> <span style="color:#f85149">&#9679; Condition</span> <span style="color:#3fb950">&#9679; Policy</span> <span style="color:#bc8cff">&#9679; Regulation</span> <span style="color:#8b949e">&#9679; Concept</span></p><canvas id="cv" width="1000" height="560"></canvas><div id="gs"></div></section>
+<section id="d"><p>Solid = always taken, dashed = conditional (errors, blocks and cache hits skip ahead to <b>finalize</b>).</p><svg id="dag" viewBox="0 0 1000 420"></svg></section>
 <section id="o"><div id="sre" class="card"></div><h3>Metrics</h3><pre id="mx"></pre><h3>Recent traces</h3><table id="tr"></table>
 <h3>Incidents (RCA)</h3><div id="inc"></div></section></main>
 <script>
@@ -33,14 +33,16 @@ let nodes=[],edges=[],rx=.4,ry=.6,drag=null;const col={Drug:'#58a6ff',Enzyme:'#d
 async function loadGraph(){const g=await api('/graph?tenant_id='+$('#tenant').value);const idx={};
  nodes=g.nodes.map((n,i)=>(idx[n.id]=i,{...n,x:Math.random()-.5,y:Math.random()-.5,z:Math.random()-.5,vx:0,vy:0,vz:0}));
  edges=g.edges.map(e=>({a:nodes[idx[e.source]],b:nodes[idx[e.target]],r:e.relation}));
- for(let k=0;k<250;k++){for(const a of nodes)for(const b of nodes){if(a==b)continue;const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,d=Math.hypot(dx,dy,dz)+.01,f=.002/(d*d);a.vx+=dx/d*f;a.vy+=dy/d*f;a.vz+=dz/d*f}
+ for(let k=0;k<250;k++){for(const a of nodes)for(const b of nodes){if(a==b)continue;const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,d=Math.hypot(dx,dy,dz)+.01,f=.004/(d*d);a.vx+=dx/d*f;a.vy+=dy/d*f;a.vz+=dz/d*f}
  for(const e of edges){const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,dz=e.b.z-e.a.z;for(const[n,s]of[[e.a,1],[e.b,-1]]){n.vx+=dx*.02*s;n.vy+=dy*.02*s;n.vz+=dz*.02*s}}
- for(const n of nodes){n.x+=n.vx;n.y+=n.vy;n.z+=n.vz;n.vx*=.8;n.vy*=.8;n.vz*=.8}}
+ for(const n of nodes){n.vx-=n.x*.03;n.vy-=n.y*.03;n.vz-=n.z*.03;  /* centre gravity keeps disconnected components in view */
+ n.x+=n.vx;n.y+=n.vy;n.z+=n.vz;n.vx*=.8;n.vy*=.8;n.vz*=.8}}
+ const R=Math.max(...nodes.map(n=>Math.hypot(n.x,n.y,n.z)),1e-6);for(const n of nodes){n.x/=R;n.y/=R;n.z/=R}  /* keep every node inside the unit sphere so the perspective divisor stays positive */
  $('#gs').textContent=`${g.stats.entities} entities, ${g.stats.edges} edges (tenant ${g.tenant})`;draw()}
-function proj(n){const cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);let x=n.x*cy+n.z*sy,z=-n.x*sy+n.z*cy,y=n.y*cx-z*sx;z=n.y*sx+z*cx;const p=1/(1.8-z*.6);return[500+x*p*1500*.55,280+y*p*1500*.55,p]}
+function proj(n){const cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);let x=n.x*cy+n.z*sy,z=-n.x*sy+n.z*cy,y=n.y*cx-z*sx;z=n.y*sx+z*cx;const p=1/Math.max(.3,1.8-z*.6);return[500+x*p*380,280+y*p*380,p]}
 function draw(){const c=$('#cv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.font='11px sans-serif';
  for(const e of edges){const[a,b]=[proj(e.a),proj(e.b)];x.strokeStyle='#30415a';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
- for(const n of [...nodes].sort((a,b)=>proj(a)[2]-proj(b)[2])){const p=proj(n);x.fillStyle=col[n.type]||'#8b949e';x.beginPath();x.arc(p[0],p[1],3+3*p[2],0,7);x.fill();x.fillStyle='#e6edf3';x.fillText(n.name,p[0]+7,p[1]+3)}}
+ for(const n of [...nodes].sort((a,b)=>proj(a)[2]-proj(b)[2])){const p=proj(n);x.fillStyle=col[n.type]||'#8b949e';x.beginPath();x.arc(p[0],p[1],Math.max(1,3+3*p[2]),0,7);x.fill();x.fillStyle='#e6edf3';x.fillText(n.name,p[0]+7,p[1]+3)}}
 const cv=$('#cv');cv.onmousedown=e=>drag=[e.clientX,e.clientY];window.onmouseup=()=>drag=null;
 cv.onmousemove=e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.01;rx+=(e.clientY-drag[1])*.01;drag=[e.clientX,e.clientY];draw()};
 async function loadDag(){const d=await api('/dag'),s=$('#dag');s.replaceChildren();const order=['__start__','guard','sre_gate','cache','retrieve','synthesize','verify','finalize','sre_observe','rca','__end__'];

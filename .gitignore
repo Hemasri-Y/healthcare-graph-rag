@@ -5,3 +5,5 @@ var/
 .venv/
 .env
 *.log
+.run/
+tests/load/results/*.jtl

@@ -55,6 +55,11 @@ class SemanticCache:
             while len(self.entries) > self.capacity:
                 self.entries.popitem(last=False)
 
+    def clear(self):
+        with self.lock:
+            self.entries.clear()
+            self.hits = self.misses = 0
+
     @property
     def hit_ratio(self) -> float:
         t = self.hits + self.misses

@@ -58,5 +58,11 @@ export function teardown() {
 }
 
 export function handleSummary(data) {
-  return { 'tests/load/results/k6_summary.json': JSON.stringify(data, null, 2) };
+  const m = data.metrics, v = (n, k) => (m[n] && m[n].values[k] !== undefined ? m[n].values[k] : NaN);
+  const th = Object.entries(m).filter(([, x]) => x.thresholds).flatMap(([n, x]) =>
+    Object.entries(x.thresholds).map(([t, r]) => `  ${r.ok ? 'PASS' : 'FAIL'}  ${n}  ${t}`));
+  const text = [`requests=${v('http_reqs', 'count')}  p95=${v('http_req_duration', 'p(95)').toFixed(0)}ms  ` +
+    `failed=${(100 * v('http_req_failed', 'rate')).toFixed(2)}%  503(circuit_open)=${v('circuit_open_responses', 'count') || 0}  ` +
+    `degraded=${(100 * (v('degraded_answers', 'rate') || 0)).toFixed(1)}%`, ...th, ''].join('\n');
+  return { stdout: text, 'tests/load/results/k6_summary.json': JSON.stringify(data, null, 2) };
 }

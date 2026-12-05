@@ -60,6 +60,9 @@ class SREAgent:
         self._probe_inflight = False
         self.lock = threading.Lock()
 
+    def reset(self):
+        self.__init__(self.cfg, self.clock)
+
     # -- before the request: what am I allowed to do? ----------------------------------------
     def plan(self) -> Plan:
         with self.lock:

@@ -58,6 +58,11 @@ class TelemetryStore:
         if self._t:
             self.q.join()
 
+    def reset(self):
+        with self.lock:
+            self.buf.clear()
+            self.incidents.clear()
+
     def add_incident(self, incident: dict):
         with self.lock:
             self.incidents.append(incident)
