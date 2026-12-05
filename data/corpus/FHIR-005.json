@@ -1,0 +1,12 @@
+{
+  "resourceType": "MedicationKnowledge",
+  "id": "FHIR-005",
+  "note": "synthetic FHIR-style record",
+  "section": "FHIR Medication Knowledge",
+  "statements": [
+    "Fluconazole is contraindicated in QT Prolongation.",
+    "Clarithromycin increases risk of QT Prolongation.",
+    "Warfarin is indicated for Atrial Fibrillation.",
+    "Policy PA-101 requires step therapy with Warfarin."
+  ]
+}

@@ -1,0 +1,247 @@
+{
+ "DRUG:clarithromycin": {
+  "name": "Clarithromycin",
+  "type": "Drug",
+  "aliases": [
+   "biaxin"
+  ],
+  "codes": {
+   "RxNorm": "21212"
+  }
+ },
+ "DRUG:simvastatin": {
+  "name": "Simvastatin",
+  "type": "Drug",
+  "aliases": [
+   "zocor"
+  ],
+  "codes": {
+   "RxNorm": "36567"
+  }
+ },
+ "DRUG:atorvastatin": {
+  "name": "Atorvastatin",
+  "type": "Drug",
+  "aliases": [
+   "lipitor"
+  ],
+  "codes": {
+   "RxNorm": "83367"
+  }
+ },
+ "DRUG:warfarin": {
+  "name": "Warfarin",
+  "type": "Drug",
+  "aliases": [
+   "coumadin"
+  ],
+  "codes": {
+   "RxNorm": "11289"
+  }
+ },
+ "DRUG:fluconazole": {
+  "name": "Fluconazole",
+  "type": "Drug",
+  "aliases": [
+   "diflucan"
+  ],
+  "codes": {
+   "RxNorm": "4450"
+  }
+ },
+ "DRUG:apixaban": {
+  "name": "Apixaban",
+  "type": "Drug",
+  "aliases": [
+   "eliquis"
+  ],
+  "codes": {
+   "RxNorm": "1364430"
+  }
+ },
+ "DRUG:metformin": {
+  "name": "Metformin",
+  "type": "Drug",
+  "aliases": [
+   "glucophage"
+  ],
+  "codes": {
+   "RxNorm": "6809"
+  }
+ },
+ "ENZYME:cyp3a4": {
+  "name": "CYP3A4",
+  "type": "Enzyme",
+  "aliases": [
+   "cytochrome p450 3a4"
+  ],
+  "codes": {}
+ },
+ "ENZYME:cyp2c9": {
+  "name": "CYP2C9",
+  "type": "Enzyme",
+  "aliases": [
+   "cytochrome p450 2c9"
+  ],
+  "codes": {}
+ },
+ "COND:rhabdomyolysis": {
+  "name": "Rhabdomyolysis",
+  "type": "Condition",
+  "aliases": [
+   "rhabdo"
+  ],
+  "codes": {}
+ },
+ "COND:qt_prolongation": {
+  "name": "QT Prolongation",
+  "type": "Condition",
+  "aliases": [
+   "long qt"
+  ],
+  "codes": {}
+ },
+ "COND:afib": {
+  "name": "Atrial Fibrillation",
+  "type": "Condition",
+  "aliases": [
+   "afib",
+   "a-fib"
+  ],
+  "codes": {
+   "ICD-10": "I48.91"
+  }
+ },
+ "COND:t2dm": {
+  "name": "Type 2 Diabetes Mellitus",
+  "type": "Condition",
+  "aliases": [
+   "type 2 diabetes",
+   "t2dm"
+  ],
+  "codes": {
+   "ICD-10": "E11.9"
+  }
+ },
+ "COND:ckd3": {
+  "name": "Chronic Kidney Disease Stage 3",
+  "type": "Condition",
+  "aliases": [
+   "ckd stage 3",
+   "ckd3"
+  ],
+  "codes": {
+   "ICD-10": "N18.3"
+  }
+ },
+ "COND:moderate_renal": {
+  "name": "Moderate Renal Impairment",
+  "type": "Condition",
+  "aliases": [
+   "moderate renal impairment"
+  ],
+  "codes": {}
+ },
+ "COND:severe_renal": {
+  "name": "Severe Renal Impairment",
+  "type": "Condition",
+  "aliases": [
+   "severe renal impairment"
+  ],
+  "codes": {}
+ },
+ "POLICY:pa-101": {
+  "name": "Policy PA-101",
+  "type": "Policy",
+  "aliases": [
+   "pa-101"
+  ],
+  "codes": {}
+ },
+ "POLICY:pa-204": {
+  "name": "Policy PA-204",
+  "type": "Policy",
+  "aliases": [
+   "pa-204"
+  ],
+  "codes": {}
+ },
+ "POLICY:pa-310": {
+  "name": "Policy PA-310",
+  "type": "Policy",
+  "aliases": [
+   "pa-310"
+  ],
+  "codes": {}
+ },
+ "REG:hipaa_privacy": {
+  "name": "HIPAA Privacy Rule",
+  "type": "Regulation",
+  "aliases": [
+   "hipaa privacy"
+  ],
+  "codes": {}
+ },
+ "REG:hipaa_security": {
+  "name": "HIPAA Security Rule",
+  "type": "Regulation",
+  "aliases": [
+   "hipaa security"
+  ],
+  "codes": {}
+ },
+ "REG:disha": {
+  "name": "DISHA",
+  "type": "Regulation",
+  "aliases": [
+   "digital information security in healthcare act"
+  ],
+  "codes": {}
+ },
+ "REG:tenant_isolation": {
+  "name": "Hospital Tenant Isolation",
+  "type": "Regulation",
+  "aliases": [
+   "tenant isolation"
+  ],
+  "codes": {}
+ },
+ "CONCEPT:phi_secondary_use": {
+  "name": "PHI Before Secondary Use",
+  "type": "Concept",
+  "aliases": [
+   "phi before secondary use"
+  ],
+  "codes": {}
+ },
+ "CONCEPT:phi_access": {
+  "name": "PHI Access",
+  "type": "Concept",
+  "aliases": [
+   "phi access"
+  ],
+  "codes": {}
+ },
+ "CONCEPT:digital_data_sharing": {
+  "name": "Digital Health Data Sharing",
+  "type": "Concept",
+  "aliases": [
+   "digital health data sharing"
+  ],
+  "codes": {}
+ },
+ "CONCEPT:hospital_tenant_id": {
+  "name": "hospital_tenant_id",
+  "type": "Concept",
+  "aliases": [],
+  "codes": {}
+ },
+ "POLICY:pb-900": {
+  "name": "Policy PB-900",
+  "type": "Policy",
+  "aliases": [
+   "pb-900"
+  ],
+  "codes": {}
+ }
+}
