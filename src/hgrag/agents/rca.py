@@ -34,7 +34,12 @@ def _stage_means(rows: list[dict]) -> dict[str, float]:
 def generate_rca(alert, rows: list[dict], sre_status: dict, baseline_n: int = 20, incident_n: int = 30) -> str:
     """alert: object with .kind/.severity/.detail/.ts ; rows: telemetry records, oldest first."""
     served = [r for r in rows if r.get("status") in ("ok", "degraded", "error")]
-    base, inc = served[:baseline_n], served[-incident_n:]
+    recent = served[-incident_n:]
+    first_bad = next((i for i, r in enumerate(recent) if r.get("status") == "error"), None)
+    if first_bad is None:                         # latency-type alert: split the recent window in half
+        first_bad = len(recent) // 2
+    inc = recent[first_bad:]
+    base = served[: len(served) - len(recent) + first_bad][-baseline_n:]   # strictly before the incident window
     failed = [r for r in inc if r.get("status") == "error"]
     errs = Counter(r.get("error_type") for r in failed)
     top_err, top_n = (errs.most_common(1)[0] if errs else (None, 0))

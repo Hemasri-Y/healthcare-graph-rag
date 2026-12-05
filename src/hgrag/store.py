@@ -94,7 +94,11 @@ class TenantRegistry:
         self.root = Path(root or settings.state_dir)
         self.ontology = ontology
         self.dirs = tenant_dirs or TENANT_DIRS
-        self.blob, self.cosmos = LocalBlobStore(self.root), LocalCosmosStore(self.root)
+        if os.getenv("HGR_STORAGE") == "azure":  # pragma: no cover - needs Azure credentials; untested
+            self.blob = AzureBlobStore(os.environ["AZURE_STORAGE_CONNECTION_STRING"])
+            self.cosmos = AzureCosmosStore(os.environ["COSMOS_ENDPOINT"], os.environ["COSMOS_KEY"])
+        else:
+            self.blob, self.cosmos = LocalBlobStore(self.root), LocalCosmosStore(self.root)
         self._kgs: dict[str, KnowledgeGraph] = {}
 
     def tenants(self) -> list[str]:

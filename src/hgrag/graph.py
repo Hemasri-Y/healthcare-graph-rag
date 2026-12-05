@@ -17,7 +17,7 @@ from .agents.rca import generate_rca
 from .agents.sre import SREAgent
 from .cache import SemanticCache
 from .config import Settings
-from .embed import get_embedder
+from .embed import MemoEmbedder, get_embedder
 from .phi import redact
 from .store import TenantRegistry
 from .tokenizer import count_tokens
@@ -170,7 +170,7 @@ class S(TypedDict, total=False):
 class HealthcareGraphRAG:
     def __init__(self, registry: TenantRegistry, settings: Settings | None = None, telemetry: TelemetryStore | None = None,
                  sre: SREAgent | None = None, check: Callable[[str], redteam.Verdict] | None = None,
-                 faults: Faults | None = None, incident_dir: str | Path | None = None, use_mcp: bool = False):
+                 faults: Faults | None = None, incident_dir: str | Path | None = None, use_mcp: bool = False, emb=None):
         self.registry, self.settings = registry, settings or registry.settings
         self.telemetry = telemetry or TelemetryStore()
         self.sre = sre or SREAgent()
@@ -179,7 +179,7 @@ class HealthcareGraphRAG:
         self.cache = SemanticCache(self.settings.hp.cache_threshold)
         self.synth = ExtractiveSynthesizer()
         self.incident_dir = Path(incident_dir or Path(self.settings.state_dir) / "incidents")
-        self.emb = get_embedder(self.settings.embedder)
+        self.emb = emb if emb is not None else MemoEmbedder(get_embedder(self.settings.embedder))
         self.graph_server = None
         if use_mcp:  # retrieval goes through the mcp-azure-cosmos-graph server via an MCP client
             from .mcp_servers.servers import build_graph_server

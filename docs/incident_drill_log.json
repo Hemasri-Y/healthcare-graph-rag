@@ -1,0 +1,1108 @@
+[
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 18.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 11.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 7.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 8.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.5,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.5,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 12.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 11.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "A baseline",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 7.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "error",
+  "error": "http_429",
+  "route": "primary",
+  "hops": 2,
+  "ms": 8.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "error",
+  "error": "http_429",
+  "route": "primary",
+  "hops": 2,
+  "ms": 6.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "error",
+  "error": "http_429",
+  "route": "primary",
+  "hops": 2,
+  "ms": 9.0,
+  "alerts": [
+   "RATE_LIMIT"
+  ],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 11.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 11.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 13.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "B 429 storm on primary LLM",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 11.7,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 12.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 13.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 11.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 7.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 9.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 11.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 11.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 11.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "degraded",
+  "error": null,
+  "route": "fallback",
+  "hops": 2,
+  "ms": 10.5,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 14.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.5,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 7.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 17.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 8.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "C recovery (429s age out)",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.7,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "error",
+  "error": "cosmos_throttle",
+  "route": "primary",
+  "hops": 2,
+  "ms": 4.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "error",
+  "error": "cosmos_throttle",
+  "route": "primary",
+  "hops": 2,
+  "ms": 4.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "error",
+  "error": "cosmos_throttle",
+  "route": "primary",
+  "hops": 2,
+  "ms": 6.0,
+  "alerts": [
+   "RU_THROTTLE"
+  ],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 71.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 71.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 72.5,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 73.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 73.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 73.7,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 71.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 69.5,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "D Cosmos RU pressure + latency",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 71.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 7.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 12.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 9.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 13.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 12.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 10.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 10.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 11.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 1,
+  "ms": 10.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.1,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 14.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 11.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 7.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 9.3,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 14.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 14.9,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 14.4,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "E recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 12.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "mcp_timeout",
+  "route": "primary",
+  "hops": 2,
+  "ms": 4.7,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "mcp_timeout",
+  "route": "primary",
+  "hops": 2,
+  "ms": 5.8,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "mcp_timeout",
+  "route": "primary",
+  "hops": 2,
+  "ms": 4.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "mcp_timeout",
+  "route": "primary",
+  "hops": 2,
+  "ms": 4.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "mcp_timeout",
+  "route": "primary",
+  "hops": 2,
+  "ms": 5.4,
+  "alerts": [
+   "CIRCUIT_OPEN"
+  ],
+  "circuit": "open"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "circuit_open",
+  "route": null,
+  "hops": null,
+  "ms": 3.7,
+  "alerts": [],
+  "circuit": "open"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "circuit_open",
+  "route": null,
+  "hops": null,
+  "ms": 3.0,
+  "alerts": [],
+  "circuit": "open"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "circuit_open",
+  "route": null,
+  "hops": null,
+  "ms": 2.8,
+  "alerts": [],
+  "circuit": "open"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "circuit_open",
+  "route": null,
+  "hops": null,
+  "ms": 2.9,
+  "alerts": [],
+  "circuit": "open"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "circuit_open",
+  "route": null,
+  "hops": null,
+  "ms": 2.8,
+  "alerts": [],
+  "circuit": "open"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "circuit_open",
+  "route": null,
+  "hops": null,
+  "ms": 2.9,
+  "alerts": [],
+  "circuit": "open"
+ },
+ {
+  "phase": "F MCP outage",
+  "status": "error",
+  "error": "circuit_open",
+  "route": null,
+  "hops": null,
+  "ms": 3.2,
+  "alerts": [],
+  "circuit": "open"
+ },
+ {
+  "phase": "G probe + recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 16.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "G probe + recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 14.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "G probe + recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 12.6,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "G probe + recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 12.0,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "G probe + recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 15.2,
+  "alerts": [],
+  "circuit": "closed"
+ },
+ {
+  "phase": "G probe + recovery",
+  "status": "ok",
+  "error": null,
+  "route": "primary",
+  "hops": 2,
+  "ms": 13.2,
+  "alerts": [],
+  "circuit": "closed"
+ }
+]

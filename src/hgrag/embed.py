@@ -55,3 +55,37 @@ def get_embedder(kind: str = "auto"):
         if kind == "bge":
             raise
         return HashEmbedder()
+
+
+class MemoEmbedder:
+    """Thread-safe LRU memo over an embedder, keyed by exact text. The guard and the semantic
+    cache embed the same query, and repeated questions dominate real traffic, so this removes most
+    CPU-bound BGE inference on the hot path."""
+
+    def __init__(self, inner, size: int = 4096):
+        import threading
+        from collections import OrderedDict
+
+        self.inner, self.size, self.lock, self.memo = inner, size, threading.Lock(), OrderedDict()
+        self.infer_lock = threading.Lock()   # one model forward pass at a time: avoids thread oversubscription
+        self.name, self.dim = inner.name, inner.dim
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        with self.lock:
+            missing = [t for t in dict.fromkeys(texts) if t not in self.memo]
+        if missing:
+            with self.infer_lock:
+                with self.lock:  # another thread may have filled these while we waited
+                    missing = [t for t in missing if t not in self.memo]
+                vecs = self.inner.encode(missing) if missing else []
+            with self.lock:
+                for t, v in zip(missing, vecs):
+                    self.memo[t] = v
+                while len(self.memo) > self.size:
+                    self.memo.popitem(last=False)
+        with self.lock:
+            out = np.stack([self.memo[t] for t in texts]) if texts else np.zeros((0, self.dim), dtype=np.float32)
+            for t in texts:
+                if t in self.memo:
+                    self.memo.move_to_end(t)
+        return out

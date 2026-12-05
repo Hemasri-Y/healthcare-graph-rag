@@ -13,7 +13,7 @@ from .agents import redteam
 from .agents.observability import TelemetryStore
 from .agents.sre import SREAgent, SREConfig
 from .config import Settings
-from .embed import get_embedder
+from .embed import MemoEmbedder, get_embedder
 from .graph import Faults, HealthcareGraphRAG
 from .store import TenantRegistry
 
@@ -37,15 +37,22 @@ class FaultIn(BaseModel):
 def create_engine(settings: Settings | None = None, semantic_guard: bool = True) -> HealthcareGraphRAG:
     s = settings or Settings()
     reg = TenantRegistry(s)
-    emb = get_embedder(s.embedder)
+    emb = MemoEmbedder(get_embedder(s.embedder))   # shared by the semantic guard and the cache
     check = redteam.guard
     if semantic_guard and emb.name.startswith("bge"):
         check = redteam.layered_guard(redteam.build_semantic_guard(emb))
     state = Path(s.state_dir)
     tel = TelemetryStore(state / "telemetry.jsonl")
     sre = SREAgent(SREConfig(p95_budget_ms=s.p95_budget_ms))
-    return HealthcareGraphRAG(reg, s, tel, sre, check=check, faults=Faults(), incident_dir=state / "incidents",
-                              use_mcp=os.getenv("HGR_USE_MCP") == "1")
+    eng = HealthcareGraphRAG(reg, s, tel, sre, check=check, faults=Faults(), incident_dir=state / "incidents",
+                             use_mcp=os.getenv("HGR_USE_MCP") == "1", emb=emb)
+    for t in reg.tenants():          # warm-up: build every tenant graph and load the model before serving
+        reg.get(t)
+    emb.encode(["warm-up"])
+    eng.query("warm-up interaction between warfarin and fluconazole")   # compiles every code path once
+    eng.telemetry.buf.clear(); eng.cache.entries.clear(); eng.cache.hits = eng.cache.misses = 0
+    eng.sre.__init__(eng.sre.cfg)
+    return eng
 
 
 def create_app(engine: HealthcareGraphRAG | None = None) -> FastAPI:

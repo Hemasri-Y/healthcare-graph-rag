@@ -1,0 +1,13 @@
+langchain-core
+langgraph
+mcp>=2
+fastapi
+uvicorn
+networkx
+numpy
+pydantic
+pypdf
+python-docx
+sentence-transformers
+httpx
+# optional, for Azure storage adapters:  azure-storage-blob azure-cosmos
