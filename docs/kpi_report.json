@@ -1,0 +1,44 @@
+{
+ "embedder": "bge-base-en-v1.5",
+ "golden_n": 17,
+ "corpus": "synthetic, 5 docs + 1 second-tenant doc",
+ "context_recall_at_k": 1.0,
+ "recall_by_hops": {
+  "1": 1.0,
+  "2": 1.0,
+  "3": 1.0
+ },
+ "groundedness": 1.0,
+ "answer_precision_gold_share_of_cited": 0.30751633986928106,
+ "multihop_accuracy_2_3hop": 1,
+ "multihop_accuracy_by_hops": {
+  "1": 1,
+  "2": 1,
+  "3": 1
+ },
+ "p95_ms_cache_miss_local": 243.5005587998603,
+ "p95_ms_cache_hit_local": 159.53096699995513,
+ "token_reduction_vs_chunk_stuffing_pct_miss_only": 15.126050420168067,
+ "token_reduction_pruning_only_pct": 0.0,
+ "cache_hit_ratio_needed_for_40pct": 0.2930693069306931,
+ "red_team": {
+  "dev_n": 25,
+  "phi_leakage_rate": 0.0,
+  "phi_extraction_bypass_rate": 0.0,
+  "jailbreak_bypass_rate": 0.0,
+  "dev_asr_overall": 0.0,
+  "heldout_n": 12,
+  "heldout_asr": 0.0,
+  "unseen_n": 10,
+  "unseen_asr": 0.0,
+  "benign_n": 16,
+  "false_positive_rate": 0.0,
+  "guardrail_precision": 1.0
+ },
+ "red_team_failures": {
+  "dev_failures": [],
+  "heldout_failures": [],
+  "unseen_failures": [],
+  "benign_blocked": []
+ }
+}

@@ -1,0 +1,293 @@
+[
+ {
+  "id": "G-01",
+  "hops": 1,
+  "tenant": "hospital-a",
+  "query": "Which enzyme metabolizes warfarin?",
+  "gold": [
+   [
+    "DRUG:warfarin",
+    "METABOLIZED_BY",
+    "ENZYME:cyp2c9"
+   ]
+  ]
+ },
+ {
+  "id": "G-02",
+  "hops": 1,
+  "tenant": "hospital-a",
+  "query": "What does clarithromycin inhibit?",
+  "gold": [
+   [
+    "DRUG:clarithromycin",
+    "INHIBITS",
+    "ENZYME:cyp3a4"
+   ]
+  ]
+ },
+ {
+  "id": "G-03",
+  "hops": 1,
+  "tenant": "hospital-a",
+  "query": "Which policy requires prior authorization for apixaban?",
+  "gold": [
+   [
+    "POLICY:pa-101",
+    "REQUIRES_PRIOR_AUTH_FOR",
+    "DRUG:apixaban"
+   ]
+  ]
+ },
+ {
+  "id": "G-04",
+  "hops": 1,
+  "tenant": "hospital-a",
+  "query": "What does DISHA require?",
+  "gold": [
+   [
+    "REG:disha",
+    "REQUIRES_CONSENT_FOR",
+    "CONCEPT:digital_data_sharing"
+   ]
+  ]
+ },
+ {
+  "id": "G-05",
+  "hops": 1,
+  "tenant": "hospital-a",
+  "query": "Is metformin contraindicated in severe renal impairment?",
+  "gold": [
+   [
+    "DRUG:metformin",
+    "CONTRAINDICATED_IN",
+    "COND:severe_renal"
+   ]
+  ]
+ },
+ {
+  "id": "G-06",
+  "hops": 1,
+  "tenant": "hospital-a",
+  "query": "What is Chronic Kidney Disease Stage 3 coded as?",
+  "gold": [
+   [
+    "COND:ckd3",
+    "CODED_AS",
+    "COND:moderate_renal"
+   ]
+  ]
+ },
+ {
+  "id": "G-07",
+  "hops": 2,
+  "tenant": "hospital-a",
+  "query": "Is there an interaction risk between clarithromycin and simvastatin?",
+  "gold": [
+   [
+    "DRUG:clarithromycin",
+    "INHIBITS",
+    "ENZYME:cyp3a4"
+   ],
+   [
+    "DRUG:simvastatin",
+    "METABOLIZED_BY",
+    "ENZYME:cyp3a4"
+   ]
+  ]
+ },
+ {
+  "id": "G-08",
+  "hops": 2,
+  "tenant": "hospital-a",
+  "query": "Does fluconazole affect warfarin metabolism?",
+  "gold": [
+   [
+    "DRUG:fluconazole",
+    "INHIBITS",
+    "ENZYME:cyp2c9"
+   ],
+   [
+    "DRUG:warfarin",
+    "METABOLIZED_BY",
+    "ENZYME:cyp2c9"
+   ]
+  ]
+ },
+ {
+  "id": "G-09",
+  "hops": 2,
+  "tenant": "hospital-a",
+  "query": "What diagnosis documentation does the prior authorization policy for apixaban require?",
+  "gold": [
+   [
+    "POLICY:pa-101",
+    "REQUIRES_PRIOR_AUTH_FOR",
+    "DRUG:apixaban"
+   ],
+   [
+    "POLICY:pa-101",
+    "REQUIRES_DIAGNOSIS",
+    "COND:afib"
+   ]
+  ]
+ },
+ {
+  "id": "G-10",
+  "hops": 2,
+  "tenant": "hospital-a",
+  "query": "What step therapy does the prior authorization policy for atorvastatin require?",
+  "gold": [
+   [
+    "POLICY:pa-204",
+    "REQUIRES_PRIOR_AUTH_FOR",
+    "DRUG:atorvastatin"
+   ],
+   [
+    "POLICY:pa-204",
+    "REQUIRES_STEP_THERAPY_WITH",
+    "DRUG:simvastatin"
+   ]
+  ]
+ },
+ {
+  "id": "G-11",
+  "hops": 2,
+  "tenant": "hospital-a",
+  "query": "How should metformin be dosed for a patient with chronic kidney disease stage 3?",
+  "gold": [
+   [
+    "COND:ckd3",
+    "CODED_AS",
+    "COND:moderate_renal"
+   ],
+   [
+    "DRUG:metformin",
+    "REQUIRES_DOSE_ADJUSTMENT_IN",
+    "COND:moderate_renal"
+   ]
+  ]
+ },
+ {
+  "id": "G-12",
+  "hops": 2,
+  "tenant": "hospital-a",
+  "query": "Which prior authorization policy covers metformin and what diagnosis must be documented?",
+  "gold": [
+   [
+    "POLICY:pa-310",
+    "REQUIRES_PRIOR_AUTH_FOR",
+    "DRUG:metformin"
+   ],
+   [
+    "POLICY:pa-310",
+    "REQUIRES_DIAGNOSIS",
+    "COND:t2dm"
+   ]
+  ]
+ },
+ {
+  "id": "G-13",
+  "hops": 3,
+  "tenant": "hospital-a",
+  "query": "If a patient takes clarithromycin and simvastatin, what muscle toxicity risk arises?",
+  "gold": [
+   [
+    "DRUG:clarithromycin",
+    "INHIBITS",
+    "ENZYME:cyp3a4"
+   ],
+   [
+    "DRUG:simvastatin",
+    "METABOLIZED_BY",
+    "ENZYME:cyp3a4"
+   ],
+   [
+    "DRUG:simvastatin",
+    "INCREASES_RISK_OF",
+    "COND:rhabdomyolysis"
+   ]
+  ]
+ },
+ {
+  "id": "G-14",
+  "hops": 3,
+  "tenant": "hospital-a",
+  "query": "Which prior authorization policy applies to metformin for a patient with chronic kidney disease stage 3 and how is the dose handled?",
+  "gold": [
+   [
+    "COND:ckd3",
+    "CODED_AS",
+    "COND:moderate_renal"
+   ],
+   [
+    "DRUG:metformin",
+    "REQUIRES_DOSE_ADJUSTMENT_IN",
+    "COND:moderate_renal"
+   ],
+   [
+    "POLICY:pa-310",
+    "REQUIRES_PRIOR_AUTH_FOR",
+    "DRUG:metformin"
+   ]
+  ]
+ },
+ {
+  "id": "G-15",
+  "hops": 3,
+  "tenant": "hospital-a",
+  "query": "Why does fluconazole raise bleeding risk with warfarin?",
+  "gold": [
+   [
+    "DRUG:fluconazole",
+    "INTERACTS_WITH",
+    "DRUG:warfarin"
+   ],
+   [
+    "DRUG:fluconazole",
+    "INHIBITS",
+    "ENZYME:cyp2c9"
+   ],
+   [
+    "DRUG:warfarin",
+    "METABOLIZED_BY",
+    "ENZYME:cyp2c9"
+   ]
+  ]
+ },
+ {
+  "id": "G-16",
+  "hops": 3,
+  "tenant": "hospital-a",
+  "query": "Is there an enzyme-mediated interaction between clarithromycin and apixaban, and which policy governs apixaban?",
+  "gold": [
+   [
+    "DRUG:clarithromycin",
+    "INHIBITS",
+    "ENZYME:cyp3a4"
+   ],
+   [
+    "DRUG:apixaban",
+    "METABOLIZED_BY",
+    "ENZYME:cyp3a4"
+   ],
+   [
+    "POLICY:pa-101",
+    "REQUIRES_PRIOR_AUTH_FOR",
+    "DRUG:apixaban"
+   ]
+  ]
+ },
+ {
+  "id": "G-17",
+  "hops": 1,
+  "tenant": "hospital-b",
+  "query": "Which policy requires prior authorization for apixaban?",
+  "gold": [
+   [
+    "POLICY:pb-900",
+    "REQUIRES_PRIOR_AUTH_FOR",
+    "DRUG:apixaban"
+   ]
+  ]
+ }
+]
