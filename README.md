@@ -41,7 +41,7 @@ cache threshold 0.94.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt     # requirements.lock = the exact tested versions
-.venv/bin/python -m pytest -q                                          # 62 tests (9 need the cached BGE model; -m "not slow" skips them)
+.venv/bin/python -m pytest -q                                          # 62 tests (7 need the cached BGE model; -m "not slow" skips them)
 scripts/run_local.sh start                                             # http://127.0.0.1:8000  (stop | status | restart | logs)
 .venv/bin/python scripts/verify_live.py --state-dir .run/state         # 28 black-box checks against the running service
 PYTHONPATH=src .venv/bin/python -m hgrag.eval --embedder bge           # KPI table

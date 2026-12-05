@@ -8,8 +8,8 @@ deployment (`scripts/run_local.sh`, one uvicorn worker on 127.0.0.1:8000). Nothi
 | Layer | Command | Result |
 |---|---|---|
 | Clean install | fresh `.venv` from `requirements.txt` (versions frozen in `requirements.lock`) | installs; full suite passes inside it |
-| Unit / integration tests | `pytest` (62 tests, incl. 9 that need BGE; 53 run offline with `-m "not slow"`) | 62 passed |
-| Live black-box suite | `scripts/verify_live.py` against the running server | 28/28, repeated 5 times (see "flaky" below) |
+| Unit / integration tests | `pytest` (62 tests, incl. 7 that need BGE; 55 run offline with `-m "not slow"`) | 62 passed |
+| Live black-box suite | `scripts/verify_live.py` against the running server | 28/28 on the final code, 4 consecutive runs (earlier runs found the defects listed below) |
 | Live incident drill | `scripts/live_drill.py` against a second instance with fault injection on | 15/15 |
 | Browser | `scripts/ui_check.js` (puppeteer-core + system Chrome 154, headless) | all 4 tabs + incident panel driven; 0 console / page errors; screenshots in `docs/screenshots/` |
 | k6 v2.4.0 | spec profile 50 -> 500 -> 1000 VUs, 8 min | **latency threshold failed** (below) |
