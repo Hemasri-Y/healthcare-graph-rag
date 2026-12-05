@@ -28,6 +28,7 @@ class SREConfig:
     breaker_failures: int = 5
     breaker_cooldown_s: float = 10.0
     throttled_hops: int = 1
+    hop_cap_ttl_s: float = 30.0   # a cap expires on its own: SRE only sees traffic, so without this it could stay on while idle
 
 
 @dataclass
@@ -55,6 +56,7 @@ class SREAgent:
         self.opened_at = 0.0
         self.consecutive = 0
         self.hop_cap_reason: str | None = None
+        self.cap_set_at = 0.0
         self.route = "primary"
         self.alerts: list[Alert] = []
         self._probe_inflight = False
@@ -63,9 +65,17 @@ class SREAgent:
     def reset(self):
         self.__init__(self.cfg, self.clock)
 
+    def _expire_cap_locked(self):
+        if self.hop_cap_reason and self.clock() - self.cap_set_at >= self.cfg.hop_cap_ttl_s:
+            self.hop_cap_reason = None
+            self.lat.clear()   # stale slow samples would re-trigger the cap on the very next request
+            self.errs = deque((e for e in self.errs if e != "cosmos_throttle"), maxlen=self.cfg.window)
+            self.alerts.append(Alert("HOPS_RESTORED", "info", f"hop cap expired after {self.cfg.hop_cap_ttl_s:.0f}s"))
+
     # -- before the request: what am I allowed to do? ----------------------------------------
     def plan(self) -> Plan:
         with self.lock:
+            self._expire_cap_locked()
             if self.circuit == "open":
                 if self.clock() - self.opened_at >= self.cfg.breaker_cooldown_s:
                     self.circuit, self._probe_inflight = "half_open", False
@@ -118,6 +128,7 @@ class SREAgent:
                 reason = "LATENCY_P95"
             if reason and not self.hop_cap_reason:
                 self.hop_cap_reason = reason
+                self.cap_set_at = self.clock()
                 new.append(Alert(reason, "warning", f"p95={p95:.0f}ms (budget {c.p95_budget_ms:.0f}), RU throttles={nru}; max_hops capped at {c.throttled_hops}"))
             elif not reason and self.hop_cap_reason and (len(self.lat) < c.min_samples or p95 < 0.8 * c.p95_budget_ms):
                 self.hop_cap_reason = None
@@ -131,6 +142,7 @@ class SREAgent:
 
     def status(self) -> dict:
         with self.lock:
+            self._expire_cap_locked()
             return {"circuit": self.circuit, "route": self.route, "hop_cap": self.cfg.throttled_hops if self.hop_cap_reason else None,
                     "hop_cap_reason": self.hop_cap_reason, "p95_ms": percentile(list(self.lat), 0.95),
                     "window": len(self.lat), "consecutive_failures": self.consecutive}

@@ -129,10 +129,10 @@ class ExtractiveSynthesizer:
         return out
 
 
-def render_answer(tenant: str, stmts: list[dict], route: str, matched: list[str] | None = None) -> str:
+def render_answer(tenant: str, stmts: list[dict], route: str, matched: list[str] | None = None, reasons: list[str] | None = None) -> str:
     if not stmts:
         return "Insufficient verified evidence in the knowledge graph to answer this question. No claim is made."
-    lines = [f"**Evidence-grounded answer ({tenant})**" + (" [degraded: fallback route]" if route == "fallback" else ""), ""]
+    lines = [f"**Evidence-grounded answer ({tenant})**" + (f" [degraded: {', '.join(reasons)}]" if reasons else ""), ""]
     if matched:
         lines += [f"_Entities matched in your question: {', '.join(matched)}. Facts about any other term are not covered._", ""]
     lines += [f"{i}. {s['text']}" for i, s in enumerate(stmts, 1)]
@@ -170,6 +170,8 @@ class S(TypedDict, total=False):
     rec: dict
     abstained: bool
     matched: list
+    throttled: bool
+    degraded_reasons: list
 
 
 class HealthcareGraphRAG:
@@ -222,7 +224,8 @@ class HealthcareGraphRAG:
         hops = self.settings.hp.max_hops
         if p.max_hops_cap:
             hops = min(hops, p.max_hops_cap)
-        return {"plan": p.__dict__, "hops": hops, "route": p.route}
+        reasons = ((["hops_capped"] if hops < self.settings.hp.max_hops else []) + (["fallback_route"] if p.route == "fallback" else []))
+        return {"plan": p.__dict__, "hops": hops, "route": p.route, "degraded_reasons": reasons}
 
     def n_cache(self, s: S) -> dict:
         qv = self.emb.encode([s["redacted"]])[0]
@@ -231,7 +234,8 @@ class HealthcareGraphRAG:
             payload, sim = hit
             tok = dict(payload["tokens"], sent=0, saved=payload["tokens"]["baseline"])
             return {"cache_hit": True, "cache_sim": sim, "qvec": qv, "answer": payload["answer"], "stmts": payload["stmts"],
-                    "faithfulness": payload["faithfulness"], "seeds": payload["seeds"], "tokens": tok, "status": "ok"}
+                    "faithfulness": payload["faithfulness"], "seeds": payload["seeds"], "tokens": tok,
+                    "status": "degraded" if s.get("degraded_reasons") else "ok"}
         return {"cache_hit": False, "qvec": qv}
 
     def n_retrieve(self, s: S) -> dict:
@@ -294,12 +298,12 @@ class HealthcareGraphRAG:
         covered = {x for m in ok for x in (m["head"], m["tail"])}
         recall = (sum(e in covered for e in linked) / len(linked)) if linked else 1.0
         matched = [kg.entity_name(e) for e in linked]
-        answer = render_answer(s["tenant"], ok, s["route"], matched)
+        answer = render_answer(s["tenant"], ok, s["route"], matched, s.get("degraded_reasons"))
         if s["route"] == "primary" and not s.get("abstained"):
             payload = {"answer": answer, "stmts": ok, "faithfulness": faith, "seeds": s["seeds"], "tokens": s["tokens"]}
             self.cache.put(s["tenant"], s["qvec"], payload, s["hops"])
         return {"stmts": ok, "answer": answer, "faithfulness": faith, "recall_proxy": recall, "matched": matched,
-                "status": "degraded" if s["route"] == "fallback" else "ok"}
+                "status": "degraded" if s.get("degraded_reasons") else "ok"}
 
     def n_finalize(self, s: S) -> dict:
         status = s.get("status", "ok")
@@ -308,7 +312,8 @@ class HealthcareGraphRAG:
                "status": status, "error_type": s.get("error_type"), "total_ms": total, "stages": s.get("stages", {}),
                "tokens": s.get("tokens", {}), "cache_hit": s.get("cache_hit", False), "hops": s.get("hops"),
                "route": s.get("route"), "faithfulness": s.get("faithfulness"), "recall_proxy": s.get("recall_proxy"),
-               "guard": s.get("guard") or None, "circuit": self.sre.status()["circuit"], "abstained": bool(s.get("abstained"))}
+               "guard": s.get("guard") or None, "circuit": self.sre.status()["circuit"], "abstained": bool(s.get("abstained")),
+               "degraded_reasons": s.get("degraded_reasons", [])}
         self.telemetry.emit(rec)  # asynchronous sink; does not block the response
         return {"rec": rec, "status": status, "stages": s.get("stages", {}), "t0": s["t0"], **({"answer": s["answer"]} if "answer" in s else {}),
                 "tokens": s.get("tokens", {}), "hops": s.get("hops"), "route": s.get("route")}
@@ -367,4 +372,4 @@ class HealthcareGraphRAG:
                 "answer": out.get("answer", ""), "citations": [{"doc_id": m["doc_id"], "edge_id": m["edge_id"]} for m in out.get("stmts", [])],
                 "faithfulness": out.get("faithfulness"), "cache_hit": bool(out.get("cache_hit")), "latency_ms": total,
                 "hops": out.get("hops"), "route": out.get("route"), "tokens": out.get("tokens", {}), "seeds": out.get("seeds", []),
-                "abstained": bool(out.get("abstained")), "matched": out.get("matched", []), "error_type": out.get("error_type"), "alerts": [a.kind for a in out.get("alerts", [])]}
+                "degraded_reasons": out.get("degraded_reasons", []), "abstained": bool(out.get("abstained")), "matched": out.get("matched", []), "error_type": out.get("error_type"), "alerts": [a.kind for a in out.get("alerts", [])]}

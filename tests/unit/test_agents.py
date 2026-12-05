@@ -58,3 +58,16 @@ def test_rca_names_dominant_error_and_stage():
     alert = type("A", (), dict(kind="RATE_LIMIT", severity="warning", detail="x", ts=time.time()))()
     md = generate_rca(alert, rows, sre.status())
     assert "rate limiting" in md and "synthesize" in md and "t20" in md
+
+
+def test_hop_cap_expires_after_ttl_even_without_traffic():
+    t = [0.0]
+    sre = SREAgent(SREConfig(p95_budget_ms=500, min_samples=5, window=10, hop_cap_ttl_s=30), clock=lambda: t[0])
+    for i in range(6):
+        sre.observe(rec(i, ms=900))
+    assert sre.status()["hop_cap"] == 1
+    t[0] = 29
+    assert sre.plan().max_hops_cap == 1
+    t[0] = 31                                   # no traffic in between: expiry must not depend on new requests
+    assert sre.status()["hop_cap"] is None and sre.plan().max_hops_cap is None
+    assert sre.observe(rec(99, ms=900)) == []   # one slow request does not instantly re-trigger from stale samples

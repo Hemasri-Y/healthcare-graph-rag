@@ -101,7 +101,7 @@ def test_ru_pressure_capped_hops_resolves(make):
     e = make(SREAgent(SREConfig(ru_throttle_threshold=3, breaker_failures=99)), f)
     out = [e.query(f"{Q} {i}") for i in range(6)]
     assert [o["error_type"] for o in out[:3]] == ["cosmos_throttle"] * 3
-    assert out[-1]["status"] == "ok" and out[-1]["hops"] == 1
+    assert out[-1]["status"] == "degraded" and out[-1]["hops"] == 1 and out[-1]["degraded_reasons"] == ["hops_capped"]
 
 
 def test_retrieval_via_mcp_matches_in_process(tmp_path, registry):
@@ -144,3 +144,16 @@ def test_sre_observes_every_request_under_concurrency(make):
     ts = [threading.Thread(target=e.query, args=(f"{Q} concurrent {i}",)) for i in range(n)]
     [t.start() for t in ts]; [t.join() for t in ts]
     assert len(e.sre.lat) == n and sum(x == "http_429" for x in e.sre.errs) == n
+
+
+def test_throttled_answers_are_flagged_degraded_not_ok(make):
+    """Regression: a hop-capped (less complete) answer used to be reported as status 'ok'."""
+    e = make(SREAgent(SREConfig(p95_budget_ms=1, min_samples=3, window=10, hop_cap_ttl_s=1000)))
+    for i in range(4):                          # any real latency exceeds a 1 ms budget -> cap engages
+        e.query(f"{Q} warm {i}")
+    r = e.query("What diagnosis documentation does the prior authorization policy for apixaban require?")
+    assert r["hops"] == 1 and r["status"] == "degraded" and r["degraded_reasons"] == ["hops_capped"]
+    assert "degraded: hops_capped" in r["answer"]
+    again = e.query("What diagnosis documentation does the prior authorization policy for apixaban require?")
+    assert again["cache_hit"] and again["status"] == "degraded"      # cache hits at a capped radius stay flagged
+    assert e.telemetry.recent(1)[0]["degraded_reasons"] == ["hops_capped"]

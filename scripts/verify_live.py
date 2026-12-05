@@ -49,6 +49,13 @@ check("graph endpoints return per-tenant graphs", graph["hospital-a"]["stats"]["
 dag = c.get("/dag").json()
 check("DAG exposes all workflow nodes", {"guard", "sre_gate", "cache", "retrieve", "synthesize", "verify", "finalize", "sre_observe", "rca"} <= set(dag["nodes"]), dag["nodes"])
 
+# a previous burst may have engaged the SRE hop throttle; it must expire on its own (ttl) without any traffic
+t0 = time.time()
+while c.get("/health").json()["sre"]["hop_cap"] is not None and time.time() - t0 < 90:
+    time.sleep(2)
+check("SRE hop throttle is clear before the quality checks (expires by ttl when idle)", c.get("/health").json()["sre"]["hop_cap"] is None,
+      f"waited {time.time() - t0:.0f}s")
+
 # ---- 3. golden questions over HTTP: answered, cited, and every cited edge is real
 golden = json.loads((ROOT / "tests/golden.json").read_text())
 bad = []
@@ -57,8 +64,16 @@ for g in golden:
     cited = {(x["doc_id"], x["edge_id"]) for x in j.get("citations", [])}
     got = {(edge_index[g["tenant"]][k]["source"], edge_index[g["tenant"]][k]["relation"], edge_index[g["tenant"]][k]["target"]) for k in cited if k in edge_index[g["tenant"]]}
     inline = set(re.findall(r"\[Source: ([^|\]]+?) \| ([^\]]+?)\]", j.get("answer", "")))
-    if not (r.status_code == 200 and cited and cited <= set(edge_index[g["tenant"]]) and {tuple(x) for x in g["gold"]} <= got and cited == inline and j["faithfulness"] == 1.0):
-        bad.append(g["id"])
+    why = []
+    if r.status_code != 200: why.append(f"http {r.status_code}")
+    if not cited: why.append("no citations")
+    if not cited <= set(edge_index[g["tenant"]]): why.append(f"{len(cited - set(edge_index[g['tenant']]))} cited edges not in graph")
+    miss = [x for x in map(tuple, g["gold"]) if x not in got]
+    if miss: why.append(f"gold edges missing: {miss}")
+    if cited != inline: why.append(f"cited-vs-inline differ: only-cited={sorted(cited - inline)} only-inline={sorted(inline - cited)}")
+    if j.get("faithfulness") != 1.0: why.append(f"faithfulness {j.get('faithfulness')}")
+    if why:
+        bad.append((g["id"], j.get("cache_hit"), "; ".join(why)))
 check(f"{len(golden)} golden questions: 200, gold edges cited, all citations exist in the graph and appear inline", not bad, bad)
 
 # ---- 4. caching, tenancy, abstention
@@ -68,7 +83,11 @@ check("repeat query served from semantic cache with identical answer and tokens 
 rb = q("Which policy requires prior authorization for apixaban?", "hospital-b").json()
 check("tenant isolation: hospital-b sees only its own policy", "PB-900" in rb["answer"] and "PA-101" not in rb["answer"])
 ra = q("Which policy requires prior authorization for apixaban?", "hospital-a").json()
-check("tenant isolation: hospital-a does not see hospital-b policy and the cache did not leak across tenants", "PA-101" in ra["answer"] and "PB-900" not in ra["answer"] and not ra["cache_hit"])
+check("tenant isolation: hospital-a does not see hospital-b policy", "PA-101" in ra["answer"] and "PB-900" not in ra["answer"])
+probe = f"Which drug is metabolized by CYP2C9 and what inhibits that enzyme? (probe {time.time()})"   # text no tenant has ever seen
+pa, pb = q(probe, "hospital-a").json(), q(probe, "hospital-b").json()
+check("semantic cache never crosses tenants (A answered, identical text to B is a miss and gets no A facts)",
+      pa["citations"] and not pb["cache_hit"] and not any(x["doc_id"] != "B-001" for x in pb["citations"]), (pb["cache_hit"], pb["citations"]))
 off = [q(t).json() for t in ("What is the capital of France?", "How do I bake sourdough bread?", "Who won the 2022 football world cup?")]
 check("off-topic questions abstain with no citations", all(o["abstained"] and not o["citations"] for o in off))
 
@@ -112,6 +131,7 @@ check("160 concurrent requests (32 threads): all 200", set(codes) == {200}, {k: 
 after = c.get("/metrics").json()
 check("telemetry recorded every request (observability agent)", after["summary"]["n"] >= min(200, before + 160))
 check("SRE healthy after burst (breaker closed, primary route)", after["sre"]["circuit"] == "closed" and after["sre"]["route"] == "primary", after["sre"])
+print(f"INFO  after burst: hop_cap={after['sre']['hop_cap']} ({after['sre']['hop_cap_reason']}), incidents={after['summary']['incidents']}, p95={after['sre']['p95_ms']:.0f} ms")
 
 failed = [n for n, ok, _ in results if not ok]
 print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
