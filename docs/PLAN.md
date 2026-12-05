@@ -15,7 +15,7 @@ Mapped to the hackathon spec (PwC Healthcare Graph RAG, 5 phases). Status is upd
 | S9 | Observability, SRE, RCA | JSON traces (async sink) -> SRE (p95, 429, throttling, hop throttle, fallback, circuit breaker) -> RCA markdown | fault drill trips breaker and emits RCA | done |
 | S10 | API + UI | FastAPI /query /health /metrics /graph -> static page: graph explorer, DAG, dashboard | TestClient + manual curl | done |
 | S11 | KPI harness | golden set (single/multi-hop) -> recall@K, groundedness, multi-hop accuracy, token reduction, P95, ASR | measured table, no asserted numbers | done |
-| S12 | Load + incident drill | k6 + JMeter scripts -> local Python load probe -> fault drill -> docs/RCA_report.md | scripts written; only the local probe and drill were executed | done (k6/JMeter unexecuted) |
-| S13 | Packaging + audit | Dockerfile, Azure deploy script, README + diagrams, honest limits, final commit | clean-clone `pytest` passes | done (Docker/Azure unexecuted) |
+| S12 | Load + incident drill | k6 + JMeter scripts -> local Python load probe -> fault drill -> docs/RCA_report.md | k6 spec profile, JMeter plan, local probe and drills executed against the local deployment | done |
+| S13 | Packaging + audit | Dockerfile, Azure deploy script, README + diagrams, verification summary, final commit | clean-clone `pytest` passes | done |
 
-Not executable on the build machine (no credentials/tools): Azure deployment, live URLs, k6, JMeter, Docker, Redis.
+Not exercised (no Azure account, Docker or Redis on the build machine): Azure deployment and live URLs, Docker image build, Redis cache.
