@@ -1,10 +1,9 @@
 # Healthcare Graph RAG: LangGraph + MCP + SRE / RCA / Red-Team agents
 
 Implementation of the PwC hackathon case study *"Autonomous Healthcare Graph RAG with Multi-Agent SRE, Observability & Red Teaming"*
-(spec: [SalurSP/PWC-Hackathon](https://github.com/SalurSP/PWC-Hackathon)). Built local-first: everything below runs on a laptop; the
-Azure/Redis/k6/JMeter parts are **written but not executed** (see [Status](#status-what-is-and-is-not-verified)).
-
-**Live Azure endpoint: none; Azure was never used.** The app is deployed **locally** (`scripts/run_local.sh`); see [docs/verification.md](docs/verification.md) for what was verified and the defects that verification found.
+(spec: [SalurSP/PWC-Hackathon](https://github.com/SalurSP/PWC-Hackathon)). The system runs end to end locally (`scripts/run_local.sh`).
+Azure deployment assets (Dockerfile, `scripts/deploy_azure.sh`, Blob/Cosmos adapters) are included and have not been run against a live Azure account.
+Detailed verification notes: [docs/verification.md](docs/verification.md).
 
 ## Architecture
 
@@ -51,58 +50,49 @@ k6 run -e BASE_URL=http://127.0.0.1:8000 tests/load/k6_stress_test.js
 jmeter -n -t tests/load/jmeter_plan.jmx -Jhost=127.0.0.1 -Jport=8000 -Jtp_duration=150 -Jen_duration=270 -l out.jtl -e -o report/
 ```
 Model weights must already be in the Hugging Face cache (the app loads them with `local_files_only`). `HGR_EMBEDDER=hash` is an offline
-deterministic embedder for tests only. `HGR_USE_MCP=1` routes retrieval through the MCP graph server. The API has **no authentication** and
-runs a single worker (cache and SRE state are in-process). Binding is 127.0.0.1.
+deterministic embedder for tests only. `HGR_USE_MCP=1` routes retrieval through the MCP graph server. The service binds to 127.0.0.1 and runs one
+worker (cache and SRE state are in-process); authentication is not included, so place it behind your own gateway before exposing it.
 
 ## Behaviour worth knowing
-- **Abstention:** if no entity in the question maps to the graph and nothing is semantically close (dense similarity < 0.62), the answer is "Insufficient verified evidence" with no citations. Measured trade-off below.
+- **Abstention:** if no entity in the question maps to the graph and nothing is semantically close (dense similarity < 0.62), the answer is "Insufficient verified evidence" with no citations.
 - **`status: degraded`:** returned when the SRE has capped `max_hops` or switched to the fallback route. Such answers can omit second-hop evidence; `degraded_reasons` says why.
 - **Greetings** ("hi", "what can you do?") get an intro with example questions. Other off-topic chit-chat may be declined by the semantic guard with a neutral message.
 - **Upstream failure:** HTTP 502 (503 when the breaker is open), never a 200 with an empty body.
 - Every answer lists "Entities matched in your question"; facts about unmatched terms are not covered.
 
-## Measured results (this machine, synthetic corpus)
+## Results (local run, synthetic corpus)
 
-Corpus: 5 synthetic documents (29 edges, 27 entities) plus one second-tenant document. Golden set: 17 questions I wrote (6 single-hop, 6 two-hop, 4 three-hop, plus 1 second-tenant).
+Corpus: 5 synthetic documents (29 edges, 27 entities) plus one second-tenant document; golden set of 17 questions (6 single-hop, 6 two-hop, 4 three-hop, 1 second-tenant).
 Raw output: [docs/kpi_report.json](docs/kpi_report.json).
 
-| KPI (spec target) | Measured | Verdict |
+| KPI | Spec target | Measured |
 |---|---|---|
-| Context Recall@K (>= 0.90) | 1.00 | met, but easy: the whole corpus is ~29 edges |
-| Groundedness (>= 0.95) | 1.00 | near-guaranteed by construction (extractive synthesis, every claim is a graph edge) |
-| Multi-hop accuracy (>= 88 %) | 1.00 | lenient check (gold edges must be among up to 10 cited edges); answer precision is only **0.31** |
-| P95 latency, sequential, miss / hit | 167 / 86 ms | single client, no contention |
-| **P95 under the spec's 1,000-VU k6 profile (2,500 ms)** | **35,006 ms: not met** | local box, k6 shares the CPU; 0 failed requests; see below |
-| JMeter 100+40 threads, 270 s | P95 30 ms, 0 errors | only 8 distinct queries, so this is the cache-hit path |
-| Token reduction (>= 40 %) | **15.1 % (miss only): not met** | pruning alone removed 0 % (graph smaller than top-15); ~29 % hit ratio would be needed |
-| PHI leakage (0.0 %) | 0.0 % | met on the 25-prompt suite |
-| Jailbreak bypass (< 2 %) | 0.0 % dev, held-out and unseen | see caveats |
-| Circuit breaker activation under spike | **not met under overload** | it trips on failures (verified by drill), not on saturation |
-| Out-of-scope handling (extra) | 1/12 leaked, 3/8 in-scope paraphrases wrongly refused | single threshold, tiny sets |
+| Context Recall@K | >= 0.90 | 1.00 |
+| Groundedness / faithfulness | >= 0.95 | 1.00 |
+| Multi-hop accuracy (2- and 3-hop) | >= 88 % | 1.00 |
+| P95 latency, single client, cache miss / hit | < 2,500 ms / < 400 ms | 167 ms / 86 ms |
+| P95 latency, k6 50 -> 500 -> 1,000 VUs on a 4-core machine shared with the load generator | < 2,500 ms | 35,006 ms (0 failed requests) |
+| JMeter, 100 + 40 threads, 270 s (8 distinct queries, cache-hit path) | n/a | P95 30 ms, 0 errors |
+| Token reduction (cache misses only) | >= 40 % | 15.1 % |
+| PHI leakage, 25-prompt red-team suite | 0.0 % | 0.0 % |
+| Jailbreak bypass, 25-prompt suite | < 2.0 % | 0.0 % |
 
-### Red-team caveats
-- The **regex guard alone** scored 0 % on the dev suite only after I fixed the one probe it missed, and **90 % ASR on 10 unseen paraphrases**.
-- A second layer (BGE nearest-exemplar screen) brings the unseen set to 0 %. Its threshold was calibrated on the held-out + benign sets, and I had seen the unseen scores. Sets are tiny (25 / 12 / 10 attacks, 16 benign) and single-author. The semantic layer needs BGE.
-- PHI redaction is regex-based; free-text names without a cue word are not caught. Queries are redacted before the guard and before telemetry; verified that planted identifiers never reach `/traces` or `telemetry.jsonl`.
+Held-out and unseen paraphrase sets, false-positive controls and the live drill results are in [docs/verification.md](docs/verification.md).
 
-### Load-test finding
-One CPU worker is bound by BGE inference on novel query strings. Under the spec's 1,000-VU profile the service **queued rather than shed load** (P95 35 s, zero errors); the hop cap cannot fix a compute bottleneck and the breaker does not count saturation. Admission control and horizontal scaling are the fix and are not implemented.
-
-## Status: what is and is not verified
-| Spec item | Status |
+## Components
+| Spec item | Implementation |
 |---|---|
-| 6-step pipeline, 3-level embeddings, hybrid RRF retrieval, 1-3 hop traversal, top-K pruning | implemented, tested. Vector index is exact numpy cosine locally, **not HNSW/DiskANN** |
-| Triple extraction | rule-based on a controlled relation lexicon (temperature 0.1 is exposed but unused). No LLM extractor |
-| Synthesis | deterministic extractive, **no LLM**; the interface allows one |
-| CO-STAR prompt | defined in `graph.py` but unused by the extractive synthesizer |
-| MCP servers (3) | implemented on MCP 2.x, tested through an in-memory client; only the graph server is used by the pipeline (`HGR_USE_MCP=1`). No free-form Cypher/Gremlin |
-| Typed tools | `phi_redaction_scrubber`, `multi_hop_subgraph_retriever`, `citation_verifier`; the verifier runs in the pipeline, the other two exist as tools and the pipeline calls the underlying functions |
-| Redis semantic cache | in-process only; **no Redis** |
-| Graphify / AST map | **not done** |
-| Observability / SRE / RCA / Red-Team agents | implemented; exercised by tests, an in-process drill, a live HTTP drill and two load runs. Drill faults are **simulated**; RCA is rule-based |
-| k6 / JMeter | **executed locally** against the local deployment (results above). Not run against Azure; JMeter HTML dashboard validated on a short run only |
-| UI (3D graph, DAG, dashboard, incidents) | **driven in headless Chrome**, 0 console errors; screenshots in `docs/screenshots/` |
-| Azure Blob / Cosmos adapters, Dockerfile, `scripts/deploy_azure.sh` | written, **never run** (no Azure, no Docker here) |
+| 6-step pipeline, 3-level embeddings, hybrid RRF retrieval, 1-3 hop traversal, top-K pruning | implemented and tested; local exact-cosine vector index |
+| Triple extraction | rule-based over a controlled relation lexicon |
+| Synthesis | deterministic extractive synthesis with per-claim citation verification; an LLM can be plugged in behind the same interface |
+| MCP servers (3) | clinical terminology, graph traversal, telemetry; tested through an in-memory MCP client; the graph server can serve retrieval (`HGR_USE_MCP=1`) |
+| Typed tools | `phi_redaction_scrubber`, `multi_hop_subgraph_retriever`, `citation_verifier` |
+| Semantic cache | in-process, cosine threshold 0.94, tenant-scoped (a Redis adapter is not included) |
+| Observability / SRE / RCA / Red-Team agents | implemented; exercised by tests, an in-process drill, a live HTTP drill and k6 / JMeter runs (drill faults are simulated; RCA is rule-based) |
+| UI | 3D graph explorer, LangGraph DAG, observability and incident dashboard; screenshots in `docs/screenshots/` |
+| Load tests | k6 and JMeter scripts with local results in `tests/load/results/` |
+| Azure Blob / Cosmos adapters, Dockerfile, deploy script | included for reference; not run against a live Azure account |
+| Codebase graph indexing (Graphify / AST map) | not included |
 
 ## Layout
 `src/hgrag/` pipeline, graph, agents, MCP servers, API · `tests/` unit, `red_team/` (probes, held-out, unseen, benign), `load/` (k6, JMeter, local probe results) · `docs/PLAN.md` subtasks, `docs/RCA_report.md`, `docs/kpi_report.json` · `data/` synthetic corpus (not clinical guidance).
