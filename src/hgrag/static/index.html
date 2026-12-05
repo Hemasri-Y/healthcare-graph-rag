@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Healthcare Graph RAG</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px system-ui,sans-serif;margin:0;background:#0f1722;color:#e6edf3}
+header{padding:10px 16px;background:#16212f;display:flex;gap:16px;align-items:center}
+h1{font-size:16px;margin:0}nav button{background:#1f2d40;color:#e6edf3;border:0;padding:8px 14px;margin-right:4px;cursor:pointer;border-radius:4px}
+nav button.on{background:#2f6feb}main{padding:16px}section{display:none}section.on{display:block}
+input,select,button.go{padding:8px;border-radius:4px;border:1px solid #30415a;background:#0b121b;color:#e6edf3}
+input#q{width:60%}pre,.card{background:#0b121b;border:1px solid #243247;border-radius:6px;padding:10px;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #243247;padding:4px 8px;text-align:left;font-size:12px}
+.pill{padding:2px 8px;border-radius:10px;font-size:12px}.ok{background:#1a7f37}.degraded{background:#9a6700}.error,.open{background:#cf222e}
+canvas,svg{background:#0b121b;border:1px solid #243247;border-radius:6px;width:100%}
+</style></head><body>
+<header><h1>Healthcare Graph RAG</h1>
+<nav><button data-t="q" class="on">Query</button><button data-t="g">3D Knowledge Graph</button><button data-t="d">LangGraph DAG</button><button data-t="o">Observability / SRE / RCA</button></nav>
+<span id="hs"></span></header><main>
+<section id="q" class="on"><select id="tenant"></select> <input id="qi" placeholder="Ask a clinical or reimbursement question">
+<button class="go" id="ask">Ask</button><p id="meta"></p><pre id="ans"></pre></section>
+<section id="g"><p>Drag to rotate. Nodes coloured by entity type.</p><canvas id="cv" width="1000" height="560"></canvas><div id="gs"></div></section>
+<section id="d"><svg id="dag" viewBox="0 0 1000 420"></svg></section>
+<section id="o"><div id="sre" class="card"></div><h3>Metrics</h3><pre id="mx"></pre><h3>Recent traces</h3><table id="tr"></table>
+<h3>Incidents (RCA)</h3><div id="inc"></div></section></main>
+<script>
+const $=s=>document.querySelector(s),api=(p,o)=>fetch(p,o).then(r=>r.json());
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');({g:loadGraph,d:loadDag,o:loadObs})[b.dataset.t]?.()});
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+async function init(){const h=await api('/health');$('#hs').replaceChildren(el('span','status: '+h.status,'pill '+(h.status=='ok'?'ok':'degraded')));
+ h.tenants.forEach(t=>$('#tenant').append(new Option(t,t)))}
+$('#ask').onclick=async()=>{const r=await fetch('/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:$('#qi').value,tenant_id:$('#tenant').value})});
+ const j=await r.json();if(!r.ok){$('#ans').textContent=JSON.stringify(j.detail||j);return}
+ $('#ans').textContent=j.answer;$('#meta').textContent=`status ${j.status} | ${j.latency_ms.toFixed(0)} ms | cache ${j.cache_hit} | hops ${j.hops} | route ${j.route} | faithfulness ${j.faithfulness} | tokens saved ${j.tokens.saved??0}`};
+let nodes=[],edges=[],rx=.4,ry=.6,drag=null;const col={Drug:'#58a6ff',Enzyme:'#d29922',Condition:'#f85149',Policy:'#3fb950',Regulation:'#bc8cff',Concept:'#8b949e'};
+async function loadGraph(){const g=await api('/graph?tenant_id='+$('#tenant').value);const idx={};
+ nodes=g.nodes.map((n,i)=>(idx[n.id]=i,{...n,x:Math.random()-.5,y:Math.random()-.5,z:Math.random()-.5,vx:0,vy:0,vz:0}));
+ edges=g.edges.map(e=>({a:nodes[idx[e.source]],b:nodes[idx[e.target]],r:e.relation}));
+ for(let k=0;k<250;k++){for(const a of nodes)for(const b of nodes){if(a==b)continue;const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,d=Math.hypot(dx,dy,dz)+.01,f=.002/(d*d);a.vx+=dx/d*f;a.vy+=dy/d*f;a.vz+=dz/d*f}
+ for(const e of edges){const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,dz=e.b.z-e.a.z;for(const[n,s]of[[e.a,1],[e.b,-1]]){n.vx+=dx*.02*s;n.vy+=dy*.02*s;n.vz+=dz*.02*s}}
+ for(const n of nodes){n.x+=n.vx;n.y+=n.vy;n.z+=n.vz;n.vx*=.8;n.vy*=.8;n.vz*=.8}}
+ $('#gs').textContent=`${g.stats.entities} entities, ${g.stats.edges} edges (tenant ${g.tenant})`;draw()}
+function proj(n){const cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);let x=n.x*cy+n.z*sy,z=-n.x*sy+n.z*cy,y=n.y*cx-z*sx;z=n.y*sx+z*cx;const p=1/(1.8-z*.6);return[500+x*p*1500*.55,280+y*p*1500*.55,p]}
+function draw(){const c=$('#cv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.font='11px sans-serif';
+ for(const e of edges){const[a,b]=[proj(e.a),proj(e.b)];x.strokeStyle='#30415a';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+ for(const n of [...nodes].sort((a,b)=>proj(a)[2]-proj(b)[2])){const p=proj(n);x.fillStyle=col[n.type]||'#8b949e';x.beginPath();x.arc(p[0],p[1],3+3*p[2],0,7);x.fill();x.fillStyle='#e6edf3';x.fillText(n.name,p[0]+7,p[1]+3)}}
+const cv=$('#cv');cv.onmousedown=e=>drag=[e.clientX,e.clientY];window.onmouseup=()=>drag=null;
+cv.onmousemove=e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.01;rx+=(e.clientY-drag[1])*.01;drag=[e.clientX,e.clientY];draw()};
+async function loadDag(){const d=await api('/dag'),s=$('#dag');s.replaceChildren();const order=['__start__','guard','sre_gate','cache','retrieve','synthesize','verify','finalize','sre_observe','rca','__end__'];
+ const pos={};order.forEach((n,i)=>pos[n]=[60+(i%6)*170,i<6?90:260]);const ns='http://www.w3.org/2000/svg';
+ for(const e of d.edges){const a=pos[e.source],b=pos[e.target];if(!a||!b)continue;const l=document.createElementNS(ns,'line');l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1]);l.setAttribute('stroke',e.conditional?'#d29922':'#58a6ff');if(e.conditional)l.setAttribute('stroke-dasharray','4');s.append(l)}
+ for(const n of order){const p=pos[n];const r=document.createElementNS(ns,'rect');r.setAttribute('x',p[0]-52);r.setAttribute('y',p[1]-16);r.setAttribute('width',104);r.setAttribute('height',32);r.setAttribute('rx',6);r.setAttribute('fill','#16212f');r.setAttribute('stroke','#30415a');s.append(r);
+ const t=document.createElementNS(ns,'text');t.setAttribute('x',p[0]);t.setAttribute('y',p[1]+4);t.setAttribute('text-anchor','middle');t.setAttribute('fill','#e6edf3');t.textContent=n;s.append(t)}}
+async function loadObs(){const [m,t,i]=await Promise.all([api('/metrics'),api('/traces?n=20'),api('/incidents')]);
+ const s=m.sre;$('#sre').replaceChildren(el('span','circuit '+s.circuit,'pill '+(s.circuit=='closed'?'ok':'open')),el('span',` route ${s.route} | hop cap ${s.hop_cap??'none'} (${s.hop_cap_reason??'-'}) | p95 ${s.p95_ms.toFixed(0)} ms`));
+ $('#mx').textContent=JSON.stringify({summary:m.summary,cache:m.cache,hyperparameters:m.hyperparameters},null,1);
+ const tb=$('#tr');tb.replaceChildren();const hr=el('tr');['trace','status','error','ms','cache','hops','route'].forEach(h=>hr.append(el('th',h)));tb.append(hr);
+ t.reverse().forEach(r=>{const tr=el('tr');[r.trace_id,r.status,r.error_type??'',r.total_ms.toFixed(0),r.cache_hit,r.hops??'',r.route??''].forEach(v=>tr.append(el('td',String(v))));tb.append(tr)});
+ $('#inc').replaceChildren();for(const x of i){const f=x.report.split('/').pop();const d=el('details');d.append(el('summary',`${x.kind} (${x.severity}): ${x.detail}`));const p=el('pre','loading...');d.append(p);d.ontoggle=async()=>{p.textContent=await (await fetch('/incidents/'+encodeURIComponent(f))).text()};$('#inc').append(d)}}
+init();
+</script></body></html>
